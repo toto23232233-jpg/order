@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFDF9">
+<!-- 分享預覽：og:image 待 images/og.jpg（1200×630）做好後再加回 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="永聖中藥房｜藥局訂購">
 <title>藥局訂購</title>
 <style>
 /* r5（r4＋馬面視覺改版＋連點放大修正）。方向：現代漢方 × 溫潤藥房 × 專業訂購介面。
@@ -13,7 +16,9 @@
      有意義的（輸入框、未選的規格鈕、單選／核取框）→ --ctl 或 --green，和相鄰底色的對比都 ≥ 3:1
      裝飾的（卡片外框、分隔線、分類鈕、次要按鈕）  → --edge、--line、--edge-g，可以淺
    連點放大：html 和所有可點元件都是 touch-action:manipulation（只關掉「點兩下放大」，雙指縮放照常）；輸入框一律 ≥ 16px。
-   不用外部字型、圖片。 */
+   不用外部字型。圖片只有 images/ 下的商品照片、品牌 logo 與分類圖示。
+   r7：品牌 logo（images/logo-yongsheng.png、images/logo-12zhan.png）、官方色、分類圖示（images/cat/c01–c19.png）；規則集中在樣式表最後一段。
+     logo 不改色、不變形（只設寬或高，另一邊 auto）；主要動作色仍是 --green（#244B3B）。 */
 :root{
   --page:#F6F3ED; --card:#FFFDFA; --photo:#EEE9E0; --ink:#29332C; --ink2:#62695E;
   --green:#244B3B; --green-d:#193B2E; --on:#FFFFFF; --sel:#E6EEE7; --wood:#8A6040;
@@ -28,6 +33,10 @@
   --shadow:0 2px 8px rgba(43,51,42,.035);        /* 卡片：極淡的一層 */
   --shadow-bar:0 -4px 18px rgba(43,51,42,.06);   /* 底部固定列 */
   --pad:16px;
+  /* 官方色（從 logo 原始向量檔取色）。永聖三色先定義，這一輪沒有指定用在哪個元件；紅果只能當點綴，不可用在按鈕 */
+  --ys-red:#902D2D; --ys-green:#4D622F; --ys-gold:#C3A27A; --ys-gold-ink:#927659;
+  --tea-gray:#8E8478; --tea-orange:#FFBE5D; --tea-green:#C9D9C3;
+  --tea-bg:#EDF2E8;   /* 拾貳盞區的淡綠底：由 --tea-green 調淡 */
   color-scheme:light;
 }
 @media (max-width:359px){:root{--pad:12px}}
@@ -123,7 +132,11 @@ a,button,input,select,textarea,label,summary,[role="button"],
 .ph img.ok{opacity:1}
 .ph .none{display:none;position:absolute;inset:0;place-items:center;place-content:center;text-align:center;padding:4px}
 .ph.miss .none{display:grid}
-.pcard .ph .none::before{content:"";width:26px;height:20px;margin-bottom:6px;border:1.5px solid var(--ghost);border-radius:5px;background:radial-gradient(circle at 32% 38%,var(--ghost) 0 2px,transparent 2.6px)}   /* 沒有照片：同樣的 1:1 容器，放一個低對比小圖示（純 CSS 畫的） */
+/* 沒有照片：同樣的容器，放對應品牌的 logo（寬 40%、35% 透明度），下面保留「暫無照片」。拾貳盞的品項放拾貳盞 logo，其餘放永聖 logo。
+   用背景圖畫：缺照片時才會去載入；只出現在沒有照片的格子，不疊在任何照片上（不是浮水印） */
+.ph .none{grid-template-columns:100%}
+.ph .none::before{content:"";width:40%;aspect-ratio:58/40;margin-bottom:6px;background:url(images/logo-yongsheng.png) center/contain no-repeat;opacity:.35}
+.ph.tea .none::before{aspect-ratio:29/32;background-image:url(images/logo-12zhan.png)}
 .nm{position:relative;display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font-size:16px;line-height:22px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .nm::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}   /* 品名的觸控區加大到 44px，版面不變 */
 .meta{font-size:14px;line-height:21px;color:var(--ink2);overflow-wrap:anywhere}
@@ -139,6 +152,8 @@ a,button,input,select,textarea,label,summary,[role="button"],
 .row.on{border-color:var(--green)}
 .row .ph{flex:none;width:52px;height:52px;border-radius:8px}
 .row .ph .none{padding:0 10px;line-height:16px}   /* 小圖裡的「暫無照片」排成兩行 */
+.row .ph .none::before{width:21px;margin-bottom:2px}   /* 52px 小圖：logo 約 40% 寬 */
+.row .ph.tea .none::before{width:15px}                 /* 拾貳盞 logo 比較高，縮一點才放得下兩行字 */
 .row .txt{flex:1 1 88px;min-width:0;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .row > .buy{flex:none;margin-left:auto;align-self:center}
 .row > .buy.full{flex:1 1 100%;margin-left:0}
@@ -186,7 +201,7 @@ a,button,input,select,textarea,label,summary,[role="button"],
   .pcard:not(.wide) .step input,.pcard:not(.wide) .step .n{flex:1 1 44px;min-width:44px}
 }
 .offbox{background:var(--off);color:var(--off-ink);border-radius:10px;padding:8px 12px;font-size:14px;line-height:21px}
-.spacer{height:calc(88px + env(safe-area-inset-bottom))}   /* 最後一筆品項不被底部固定列蓋住 */
+/* （r7：原本墊在列表最下面的 .spacer 併進頁尾 .ft 的下留白，見樣式表最後一段） */
 
 /* 底部固定列：象牙白、一條淡線＋向上的淡陰影；主按鈕 52px、12px 圓角；「查看訂購清單」和「N 項」分兩層 */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--edge);box-shadow:var(--shadow-bar);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
@@ -333,13 +348,44 @@ details.rule[open] summary{text-decoration:none}
 #calcLines[aria-busy="true"]{opacity:.55;pointer-events:none}
 .mto-badge{display:inline-block;border-radius:4px;padding:1px 5px;background:var(--sel);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
 .mto-info{margin:4px 0 10px;font-size:14px;color:var(--green)}
+
+/* ================= r7：品牌 logo、分類圖示、拾貳盞區、頁尾 ================= */
+/* 裝飾用的圖：不擋點按（點到圖等於點到它所在的按鈕）、長按不跳出「儲存圖片」。logo 只設一邊的尺寸，另一邊 auto，不變形 */
+.hlogo,.clogo,.blogo,.ci,.ft img{flex:none;display:block;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hlogo{height:42px;width:auto;margin-right:2px}   /* 頁首：永聖 logo 高 42（寬約 61）。.hd 的間距 8px＋這裡 2px＝和標題相距 10px。拾貳盞不進頁首 */
+.clogo{height:40px;width:auto}                    /* 拾貳盞茶飲區標題旁的 logo：高 40 */
+.blogo{height:auto;margin-left:auto;margin-right:auto}   /* 置中的永聖 logo：空清單寬 110、送出成功寬 136、搜尋無結果寬 88（35% 透明度） */
+.lg-cart{width:110px;margin-top:8px}
+.lg-done{width:136px}
+.lg-none{width:88px;margin-top:32px;opacity:.35}
+/* 分類圖示（128×128 透明底 PNG）：分類鈕 20px、全部分類清單與分類入口列 24px、區塊標題 28px。寬高寫在 img 屬性上，載入前後版面不跳 */
+.ci{object-fit:contain}
+.cat{display:inline-flex;align-items:center;gap:6px}
+.catgrid .cat{justify-content:flex-start;gap:8px}
+.catgrid .cat span{flex:1;min-width:0}
+@media (max-width:374px){   /* 窄螢幕的全部分類清單：加了圖示後字會擠成兩行。間距收一點，打勾只在選中時才佔位置，分類名稱維持一行 */
+  .catgrid .cat{padding:6px 6px 6px 8px;gap:6px}
+  .catgrid .cat:not([aria-pressed="true"])::after{display:none}
+}
+.sec h2{display:flex;align-items:center;gap:8px}
+/* 拾貳盞茶飲區：整區淡綠底、卡片淡綠框、標題下一條 30×3 的橘色短線。已選的卡片照舊是深綠框，「＋」照舊是 --green */
+.sec.tea{margin-top:24px;padding:16px var(--pad) 20px;background:var(--tea-bg)}
+.sec.tea h2{position:relative;padding-bottom:11px}
+.sec.tea h2::after{content:"";position:absolute;left:0;bottom:0;width:30px;height:3px;border-radius:2px;background:var(--tea-orange)}
+.sec.tea .pcard:not(.on){border-color:var(--tea-green)}
+.cat.tea:not([aria-pressed="true"]){background:var(--tea-bg);border-color:var(--tea-green)}   /* 茶飲的分類鈕：未選時淡綠底；選中照舊是深綠底白字 */
+.cat.tea:not([aria-pressed="true"]):active{background:var(--sel)}
+/* 頁尾（每個畫面共用）：永聖 100px＋拾貳盞 48px，間距 24。選購畫面底下有固定的「查看訂購清單」列，頁尾下面多留它的高度（原本 .spacer 的工作） */
+.ft{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:8px;padding:24px var(--pad) calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.ft img{height:auto}
+#v-list:not([hidden]) ~ .ft{margin-top:32px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div class="wrap" id="wrap">
   <header class="hd">
     <button class="hback" id="backBtn" type="button" hidden>‹ 返回</button>
-    <h1 id="title">藥局訂購</h1>
+    <img class="hlogo" src="images/logo-yongsheng.png" alt="永聖中藥房" width="61" height="42"><h1 id="title">藥局訂購</h1>
     <span class="shop" id="shopName">永聖中藥房</span>
   </header>
 
@@ -366,7 +412,6 @@ details.rule[open] summary{text-decoration:none}
       <button class="lrow" id="lastOrderBtn" type="button" hidden><span id="lastOrderText">查看上次報價</span><span class="arr" aria-hidden="true">›</span></button>
     </div>
     <div id="list"></div>
-    <div class="spacer"></div>
     <div class="bar"><div class="in"><button class="cartbtn" id="openCart" type="button" aria-label="查看訂購清單，已選 0 項"><span class="t">查看訂購清單</span><span class="c" id="cartCount">0 項</span></button></div></div>
   </main>
 
@@ -394,6 +439,7 @@ details.rule[open] summary{text-decoration:none}
   <main id="v-cart" hidden>
     <div class="pad stack">
       <section class="card"><h2 id="cartHead">已選 0 項</h2><p id="mtoCartLead" class="mto-info" hidden></p>
+        <div class="tipbox" id="minNote" role="status" style="margin-bottom:8px" hidden></div>
         <div id="lines"></div></section>
 
       <form id="form" novalidate class="stack">
@@ -465,6 +511,7 @@ details.rule[open] summary{text-decoration:none}
   <main id="v-done" hidden>
     <div class="pad stack done" style="padding-top:24px">
       <section class="card stack">
+        <img class="blogo lg-done" src="images/logo-yongsheng.png" alt="永聖中藥房" width="136" height="94" loading="lazy">
         <svg class="tick" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17l7 7L26 9"/></svg>
         <h2 style="margin:0">已收到訂單</h2>
         <div><div class="help">訂單編號</div><div class="ono" id="ono"></div><button class="txtbtn" type="button" id="copyNo">複製單號</button><div class="note" id="doneNote" role="status"></div></div>
@@ -512,6 +559,9 @@ details.rule[open] summary{text-decoration:none}
       <div style="text-align:center"><button class="txtbtn" type="button" id="textBack">返回清單</button></div>
     </div>
   </main>
+
+  <!-- 頁尾：兩個品牌 logo（每個畫面共用） -->
+  <footer class="ft"><img src="images/logo-yongsheng.png" alt="永聖中藥房" width="100" height="69" loading="lazy"><img src="images/logo-12zhan.png" alt="拾貳盞" width="48" height="53" loading="lazy"></footer>
 </div>
 
 <!-- 全部分類 -->
@@ -551,6 +601,9 @@ const CATALOG_KEY = 'pharmacyCatalogV6';   /* r5 品項快取含接單製作標�
          ask 洽詢品項（沒有固定規格也可以加入清單）、pending 待報價（只是標記，不是金額）
    sub 小類（在自己的大分類裡的小組）、ing 成分（品項彈窗列的藥材名稱，用「、」分開；只有名稱）
    r4：also 也屬於（陣列：這個品項還要出現在哪些大分類。同一個代碼、不複製；清單依代碼合併）。規格寫「1斤」。 */
+/* r7：minLiang 最小訂購單位（數字，單位：兩；不是金額）。來自品項表的「最小訂購單位」欄，沒填的品項沒有這個欄位
+   （目前只有草果 H83 填 4；丁香 H49 沒有下限，二兩照常可以單買）。
+   這份內建備份＝後端「?action=items&v=4」回應裡的 items 陣列；要更新時把那個陣列整段貼過來即可。 */
 let ITEMS = [
  {"cat":"御膳方藥膳包","code":"G01","name":"絳雪四物方","specs":["1 包"],"unit":"包","note":"四物・125 g","ing":"當歸、芍藥、熟地、川芎、剪天水黨蔘、炙甘草、晉耆、枸杞、黑棗、玉竹、肉桂碎、桂枝"},
  {"cat":"御膳方藥膳包","code":"G02","name":"八珍太極引","specs":["1 包"],"unit":"包","note":"八珍・145 g","ing":"當歸、芍藥、熟地、川芎、剪天水黨蔘、炒白朮、捲茯苓、炙甘草、晉耆、枸杞、黑棗、玉竹、肉桂碎、桂枝"},
@@ -694,7 +747,7 @@ let ITEMS = [
  {"cat":"辛香料","code":"H63","name":"白荳蔻","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H46","name":"三柰","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H61","name":"乾薑","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
- {"cat":"辛香料","code":"H83","name":"草果","specs":["四兩","半斤","1斤"],"unit":"斤","alias":"草菓","sub":"荳蔻・薑類"},
+ {"cat":"辛香料","code":"H83","name":"草果","specs":["四兩","半斤","1斤"],"unit":"斤","minLiang":4,"alias":"草菓","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H48","name":"四製陳皮","specs":["四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料"],"sub":"皮・葉・根"},
  {"cat":"辛香料","code":"H77","name":"月桂葉","specs":["半斤","1斤"],"unit":"斤","also":["熱紅酒包"],"sub":"皮・葉・根"},
  {"cat":"辛香料","code":"H47","name":"白芷","specs":["四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料"],"sub":"皮・葉・根"},
@@ -750,11 +803,19 @@ const CAT_GROUPS = [
   ['散裝中藥材', ['四物類','參類','補氣類','棗・枸杞','滋補藥材','四神食材']],
   ['香料與其他材料', ['辛香料','蚊香包材料','熱紅酒包','果茶類','半成品','包材','客製化']]
 ];
+/* r7：品牌 logo 與分類圖示（都只是裝飾）。檔案放在 images/ 與 images/cat/。
+   CAT_ICON：分類名稱 → 圖示檔名（images/cat/檔名.png）。試算表新增的分類若沒列在這裡，就不顯示圖示，其他照常。 */
+const LOGO_YS = IMG_DIR + 'logo-yongsheng.png', LOGO_12 = IMG_DIR + 'logo-12zhan.png', TEA_CAT = '拾貳盞茶飲';
+const CAT_ICON = {'御膳方藥膳包':'c01','拾貳盞茶飲':'c02','水藥即飲包':'c03','單包裝藥材':'c04','零嘴':'c05','足浴・外用':'c06','四物類':'c07','參類':'c08','補氣類':'c09','棗・枸杞':'c10',
+  '滋補藥材':'c11','四神食材':'c12','辛香料':'c13','蚊香包材料':'c14','熱紅酒包':'c15','果茶類':'c16','半成品':'c17','包材':'c18','客製化':'c19'};
+function catIcon(c, px){                                     /* px：分類鈕 20、分類清單 24、區塊標題 28。沒對到就回傳空字串 */
+  return Object.prototype.hasOwnProperty.call(CAT_ICON, c) ? '<img class="ci" src="' + IMG_DIR + 'cat/' + CAT_ICON[c] + '.png" alt="" width="' + px + '" height="' + px + '" loading="lazy">' : '';
+}
 const MAX_JIN = 10, MAX_QTY = 999;
 const SEND_TIMEOUT = 40000, SEND_TRIES = 2;   /* 送單：每次最多等 40 秒；沒有收到後端回答時自動再送一次（同一個識別碼，後端不會重複建單） */
 const ASK_SPEC = '洽詢', PENDING = '待報價', OTHER_SUB = '其他';
 /* 說明裡含這些字的片段當成警語或重要規格：列表上完整顯示、不截字。其餘片段在列表上只顯示摘要，完整內容在品項彈窗。 */
-const WARN_RE = /外用|內服|請勿|諮詢|警語|僅供|不零散賣/;
+const WARN_RE = /外用|內服|請勿|諮詢|警語|僅供|不零散賣|最少購買|最少訂購/;
 
 const CATS = []; const BY = {};
 let mtoLead = '交期於聯絡時確認';
@@ -769,11 +830,16 @@ function validCatalog(list){
 function setItems(list){
   ITEMS = list.map(function(x){
     const raw = {};                                          /* 後端還在用舊寫法時：送單要照它的寫法送回去（新寫法 → 它的寫法） */
-    const specs = x.specs.map(function(s0){ const s = normSpec(s0); if(s !== String(s0)) raw[s] = String(s0); return s; });
+    let specs = x.specs.map(function(s0){ const s = normSpec(s0); if(s !== String(s0)) raw[s] = String(s0); return s; });
+    /* r7 最小訂購單位（兩）：有限正數才收下，而且只對有秤重規格（二兩、四兩、半斤、1斤）的品項有效。
+       怎麼訂都到不了下限的規格（例：下限 4 兩的「二兩」，它一次只能訂 1 份）不列入可選規格，
+       所以規格鈕、份量階梯、暫存清單檢查、試算合併都看不到它。 */
+    let min = Number(x.minLiang); if(!(isFinite(min) && min > 0) || !specs.some(function(s){ return LIANG[s]; })) min = 0;
+    if(min) specs = specs.filter(function(s){ return !LIANG[s] || LIANG[s] * (s === JIN ? MAX_JIN : 1) >= min; });
     /* 也屬於：新版後端給 also（陣列）；舊版後端或舊快取只有 cat2（一個） */
     const also = (Array.isArray(x.also) ? x.also : x.cat2 ? [x.cat2] : []).map(String).filter(function(c, i, a){ return c && c !== String(x.cat) && a.indexOf(c) === i; });
     return {cat:String(x.cat), code:String(x.code), name:String(x.name), specs:specs, raw:raw, unit:String(x.unit || ''), note:String(x.note || ''), alias:String(x.alias || ''), off:!!x.off, ask:!!x.ask, pending:!!x.pending, mto:x.mto === true,
-      also:also, sub:String(x.sub || ''), ing:String(x.ing || '')};
+      also:also, sub:String(x.sub || ''), ing:String(x.ing || ''), minLiang:min};
   });
   CATS.length = 0; Object.keys(BY).forEach(function(k){ delete BY[k]; });
   ITEMS.forEach(function(it){
@@ -818,8 +884,19 @@ function specInfo(it){
   return out;
 }
 function specOK(it, s){ return it.askOnly ? s === ASK_SPEC : it.specs.indexOf(s) >= 0; }
-function pruneCart(){                                        /* 品項清單更新後，把已不存在的品項或規格從清單拿掉 */
-  Object.keys(cart).forEach(function(code){ const it = BY[code]; if(!it || it.off || !specOK(it, cart[code].s)){ delete cart[code]; resetContactReminder(); } });
+/* ---------- r7 最小訂購單位（品項表「最小訂購單位」欄 → minLiang，單位：兩） ----------
+   只管秤重規格（二兩、四兩、半斤、1斤 × 數量）；包、盒、錢、洽詢不套用。沒有寫死任何品項代碼，數字都來自品項表。
+   後端 checkLine_() 也會擋同一條規則；這裡先擋，客人才看得到原因。 */
+function minOK(it, s, n){ return !it.minLiang || !LIANG[s] || LIANG[s] * n >= it.minLiang; }                 /* 這個規格 × 數量有沒有達到下限（沒有下限、不是秤重規格＝一律算達到） */
+function minText(it){ const m = it.minLiang; return '最少購買 ' + (m >= 16 && m % 16 === 0 ? m / 16 + ' 斤' : m + ' 兩'); }
+const minDropped = {};                                       /* 因為未滿下限被移出清單的品項：代碼 → 原本選的份量。清單頁會說明，請客人重選（不自動升規） */
+function noteLow(it, s, n){ minDropped[it.code] = weightLabel(s, n); }
+function pruneCart(){                                        /* 品項清單更新後，把已不存在的品項或規格、未滿最小訂購單位的份量從清單拿掉 */
+  Object.keys(cart).forEach(function(code){
+    const it = BY[code], c = cart[code];
+    if(it && !it.off && !minOK(it, c.s, c.n)) noteLow(it, c.s, c.n);
+    if(!it || it.off || !specOK(it, c.s) || !minOK(it, c.s, c.n)){ delete cart[code]; resetContactReminder(); }
+  });
 }
 (function(){
   let cached = null;
@@ -860,7 +937,10 @@ function load(){
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
     Object.keys(s.cart || {}).forEach(function(code){
       const it = BY[code], c = s.cart[code], sp = c ? normSpec(c.s) : '';   /* 暫存清單裡的「一斤」當成「1斤」 */
-      if(it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)))) cart[code] = {s:sp, n:Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY)};
+      const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
+      const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
+      if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
+      else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
     });
     FIELDS.forEach(function(k){ if(s.form && s.form[k]) $('i-' + k).value = s.form[k]; });
     if(s.form && s.form.delivery === '其他') $('d-other').checked = true;
@@ -882,7 +962,7 @@ const count = function(){ return Object.keys(cart).length; };
 function ladder(it){
   const L = it.specs.map(function(s){ return {s:s, n:1}; });
   if(it.multi) for(let n = 2; n <= MAX_JIN; n++) L.push({s:JIN, n:n});
-  return L;
+  return it.minLiang ? L.filter(function(x){ return minOK(it, x.s, x.n); }) : L;   /* 未滿最小訂購單位的級距不在階梯裡：第一級就是下限，從第一級按「−」是移出清單 */
 }
 function stepWeight(it, dir){
   const L = ladder(it), c = cart[it.code];
@@ -905,13 +985,15 @@ function codeQty(it, c){                                   /* 訂單碼：秤重
 /* ================= 畫面：商品 ================= */
 function photo(it){                                          /* 照片可點：開品項彈窗。缺圖顯示「暫無照片」，一樣可以點 */
   const st = IMG[it.code];
-  return '<button type="button" class="ph' + (st === 'miss' ? ' miss' : '') + '" data-open="' + it.code + '" aria-label="' + esc(it.name) + '：看商品說明">' +
+  return '<button type="button" class="ph' + (it.cat === TEA_CAT ? ' tea' : '') + (st === 'miss' ? ' miss' : '') + '" data-open="' + it.code + '" aria-label="' + esc(it.name) + '：看商品說明">' +
     (st === 'miss' ? '' : '<img src="' + IMG_DIR + it.code + '.jpg" alt="" loading="lazy" data-ph="' + it.code + '"' + (st === 'ok' ? ' class="ok"' : '') + '>') +
     '<span class="none">暫無照片</span></button>';
 }
 function noteParts(it){                                      /* 說明拆成「一般」與「警語／重要規格」兩種片段 */
   const segs = it.sp && it.sp.rest ? it.sp.rest : it.note.split('・').map(function(s){ return s.trim(); }).filter(String);   /* 已經寫在規格鈕上的那一段不重複 */
-  return {info: segs.filter(function(s){ return !WARN_RE.test(s); }), warn: segs.filter(function(s){ return WARN_RE.test(s); })};
+  const warn = segs.filter(function(s){ return WARN_RE.test(s); });
+  if(it.minLiang && !warn.some(function(w){ return w.indexOf('最少') >= 0; })) warn.push(minText(it));   /* r7 最小訂購單位：列表與品項彈窗都顯示「最少購買 N 兩」，數字來自品項表；備註已經寫了就不重複 */
+  return {info: segs.filter(function(s){ return !WARN_RE.test(s); }), warn: warn};
 }
 /* 品名下面那一行的材料：一般說明、每單位的內容（125 g／包）、警語。列表和彈窗共用，寫法才會一樣 */
 function leadParts(it){
@@ -966,12 +1048,14 @@ const specHead = function(it){ return '規格' + (it.sp && it.sp.lead && !it.sp.
 function chips(it){
   const c = cart[it.code]; let h = '';
   const chip = function(k, attr, on, label){ return '<button type="button" class="chip" data-k="' + k + '" ' + attr + ' aria-pressed="' + on + '"><span>' + esc(label) + '</span></button>'; };
-  it.specs.forEach(function(s){ h += chip('spec', 'data-s="' + esc(s) + '"', !!c && c.s === s && c.n === 1, s); });
-  if(it.multi){
+  /* 規格鈕照份量階梯畫，所以未滿最小訂購單位的級距不會出現。沒有下限的品項：one＝每個規格各 1 份、many＝2斤、3斤，和以前一樣 */
+  const L = ladder(it), one = L.filter(function(x){ return x.n === 1; }), many = L.filter(function(x){ return x.n > 1; }).slice(0, 2);
+  one.forEach(function(x){ h += chip('spec', 'data-s="' + esc(x.s) + '"', !!c && c.s === x.s && c.n === 1, x.s); });
+  if(many.length){
     const big = !!c && c.n > 1;
-    if(moreOpen[it.code] || big){
-      [2, 3].forEach(function(n){ h += chip('jin', 'data-n="' + n + '"', !!c && c.s === JIN && c.n === n, n + '斤'); });
-      if(c && c.n > 3) h += chip('noop', '', true, c.n + '斤');
+    if(moreOpen[it.code] || big || !one.length){
+      many.forEach(function(x){ h += chip('jin', 'data-n="' + x.n + '"', !!c && c.s === JIN && c.n === x.n, x.n + '斤'); });
+      if(big && !many.some(function(x){ return x.n === c.n; })) h += chip('noop', '', true, c.n + '斤');
     }else h += '<button type="button" class="chip more" data-k="more" aria-expanded="false">更多份量</button>';   /* 文字鈕；向下箭頭由 CSS 畫 */
   }
   return h;
@@ -1003,7 +1087,7 @@ function catHTML(c, full){
   const mode = CARD_CATS.indexOf(c) >= 0 ? 'card' : 'row';
   const mains = ITEMS.filter(function(it){ return it.cat === c; }), also = ITEMS.filter(function(it){ return it.also.indexOf(c) >= 0; });
   const related = full ? CATS.flatMap(function(home){ return also.filter(function(it){ return it.cat === home; }); }) : [];
-  let h = '<section class="sec"><h2>' + esc(c) + '</h2>';
+  let h = '<section class="sec' + (c === TEA_CAT ? ' tea' : '') + '"><h2>' + (c === TEA_CAT ? '<img class="clogo" src="' + LOGO_12 + '" alt="拾貳盞" width="36" height="40">' : catIcon(c, 28)) + esc(c) + '</h2>';   /* 拾貳盞茶飲的標題用品牌 logo，不再加分類圖示 */
   if(c === '熱紅酒包'){
     const finished = mains.filter(function(it){ return it.mto; });
     const materials = mains.filter(function(it){ return !it.mto; }).concat(related);
@@ -1018,7 +1102,7 @@ function catHTML(c, full){
     if(related.length) h += '<h3 class="subh">其他相關材料</h3>' + groupHTML(related, 'row', false);
   }else if(mains.length || related.length) h += groupHTML(mains.concat(related), mains.length ? mode : 'row', false);
   if(also.length && !full){                                    /* 「全部」畫面不重複列，放一列入口 */
-    h += '<button type="button" class="lrow go" data-go="' + esc(c) + '"><span>還有 ' + also.length + ' 項相關品項（' + esc(also.slice(0, 3).map(function(it){ return it.name; }).join('、')) + (also.length > 3 ? '…' : '') + '）</span><span class="arr" aria-hidden="true">›</span></button>';
+    h += '<button type="button" class="lrow go" data-go="' + esc(c) + '">' + catIcon(c, 24) + '<span>還有 ' + also.length + ' 項相關品項（' + esc(also.slice(0, 3).map(function(it){ return it.name; }).join('、')) + (also.length > 3 ? '…' : '') + '）</span><span class="arr" aria-hidden="true">›</span></button>';
   }
   return h + '</section>';
 }
@@ -1027,7 +1111,7 @@ function renderList(){
   if(k){
     const hit = ITEMS.filter(function(it){ return it.hay.indexOf(k) >= 0; });
     h = hit.length ? '<section class="sec"><h2>搜尋結果 ' + hit.length + ' 項</h2>' + groupHTML(hit, 'row', true) + '</section>'
-                   : '<p class="empty" style="padding:32px 16px">找不到這個品項。<br>可以直接寫在備註，我們幫您確認。</p>';
+                   : '<img class="blogo lg-none" src="' + LOGO_YS + '" alt="" width="88" height="61" loading="lazy"><p class="empty" style="padding:12px 16px 32px">找不到這個品項。<br>可以直接寫在備註，我們幫您確認。</p>';
   }else{
     CATS.forEach(function(c){ if(curCat === '全部' || curCat === c) h += catHTML(c, curCat === c); });
   }
@@ -1046,14 +1130,14 @@ function refreshItem(code, focusSel){
   redrawing = false;
 }
 function renderCats(){
-  const mk = function(c, label, cls){ return '<button type="button" class="cat' + (cls || '') + '" data-cat="' + esc(c) + '" aria-pressed="' + (c === curCat && !kw.trim()) + '">' + esc(label || c) + '</button>'; };
-  $('cats').innerHTML = mk('全部') + CATS.map(function(c){ return mk(c); }).join('');   /* 橫列：依目錄動態產生，後端新增的分類會自己出現 */
+  const mk = function(c, px, label, cls){ return '<button type="button" class="cat' + (cls || '') + (c === TEA_CAT ? ' tea' : '') + '" data-cat="' + esc(c) + '" aria-pressed="' + (c === curCat && !kw.trim()) + '">' + catIcon(c, px) + '<span>' + esc(label || c) + '</span></button>'; };
+  $('cats').innerHTML = mk('全部', 20) + CATS.map(function(c){ return mk(c, 20); }).join('');   /* 橫列：依目錄動態產生，後端新增的分類會自己出現 */
   /* 全部分類彈窗：「全部品項」＋三個分組。每個分類一定會出現一次；不在分組表裡的新分類排進最後一組 */
   const known = {}; CAT_GROUPS.forEach(function(g){ g[1].forEach(function(c){ known[c] = true; }); });
-  let h = '<div class="catgrid">' + mk('全部', '全部品項', ' all') + '</div>';
+  let h = '<div class="catgrid">' + mk('全部', 24, '全部品項', ' all') + '</div>';
   CAT_GROUPS.forEach(function(g, i){
     const list = CATS.filter(function(c){ return g[1].indexOf(c) >= 0 || (i === CAT_GROUPS.length - 1 && !known[c]); });
-    if(list.length) h += '<section class="cgroup"><h3>' + esc(g[0]) + '</h3><div class="catgrid">' + list.map(function(c){ return mk(c); }).join('') + '</div></section>';
+    if(list.length) h += '<section class="cgroup"><h3>' + esc(g[0]) + '</h3><div class="catgrid">' + list.map(function(c){ return mk(c, 24); }).join('') + '</div></section>';
   });
   $('catGrid').innerHTML = h;
 }
@@ -1169,8 +1253,8 @@ function applyBuy(b){                                        /* 列表與彈窗�
   if(!it || it.off) return null;
   let focusSel = '[data-k="' + k + '"]';
   if(k === 'pick'){ const s = b.dataset.s; if(!specOK(it, s)) return null; cart[code] = {s:s, n: c ? c.n : 1}; focusSel = '[data-k="pick"][data-s="' + s + '"]'; }   /* 換規格：數量保留；第一次選：立即選入 1 */
-  else if(k === 'spec'){ const s = b.dataset.s; if(c && c.s === s && c.n === 1) delete cart[code]; else cart[code] = {s:s, n:1}; focusSel = '[data-k="spec"][data-s="' + s + '"]'; }
-  else if(k === 'jin'){ const n = Number(b.dataset.n); if(c && c.s === JIN && c.n === n) delete cart[code]; else cart[code] = {s:JIN, n:n}; moreOpen[code] = true; focusSel = '[data-k="jin"][data-n="' + n + '"]'; }
+  else if(k === 'spec'){ const s = b.dataset.s; if(!specOK(it, s) || !minOK(it, s, 1)) return null; if(c && c.s === s && c.n === 1) delete cart[code]; else cart[code] = {s:s, n:1}; focusSel = '[data-k="spec"][data-s="' + s + '"]'; }   /* 不是可選規格、或未滿最小訂購單位：不寫入清單 */
+  else if(k === 'jin'){ const n = Number(b.dataset.n); if(!minOK(it, JIN, n)) return null; if(c && c.s === JIN && c.n === n) delete cart[code]; else cart[code] = {s:JIN, n:n}; moreOpen[code] = true; focusSel = '[data-k="jin"][data-n="' + n + '"]'; }
   else if(k === 'more'){ moreOpen[code] = true; focusSel = '[data-k="jin"]'; }
   else if(k === 'inc'){ setCount(it, (c ? c.n : 0) + 1); }
   else if(k === 'dec'){ setCount(it, (c ? c.n : 0) - 1); }
@@ -1199,8 +1283,12 @@ function renderLines(){
   $('mtoCartLead').textContent = hasMto ? mtoLead : '';
   $('i-memo').placeholder = hasMto ? MTO_PROMPT : '例：7-11 店到店（○○門市）、希望週三前到';
   $('cartHead').textContent = '已選 ' + codes.length + ' 項';
+  /* r7：未滿最小訂購單位而被移出清單的品項，在這裡說明，請客人重選（不自動升規）。重新選好或訂單送出後就不再顯示 */
+  const low = Object.keys(minDropped).filter(function(code){ if(cart[code] || !BY[code] || !BY[code].minLiang){ delete minDropped[code]; return false; } return true; });
+  $('minNote').hidden = !low.length;
+  $('minNote').innerHTML = low.map(function(code){ return '<p>' + esc(BY[code].name + '：' + minText(BY[code]) + '，原本選的「' + minDropped[code] + '」已移出清單，請返回選購重新選擇份量。') + '</p>'; }).join('');
   if(!codes.length){
-    $('lines').innerHTML = '<p class="empty" style="padding:8px 0 16px">清單還沒有商品</p><button class="sub" type="button" data-k="goList">返回選購</button>';
+    $('lines').innerHTML = '<img class="blogo lg-cart" src="' + LOGO_YS + '" alt="" width="110" height="76" loading="lazy"><p class="empty" style="padding:8px 0 16px">清單還沒有商品</p><button class="sub" type="button" data-k="goList">返回選購</button>';
   }else{
     /* 這一頁不算、也不顯示任何金額；運費等嘉榮鎖定報價時才計算 */
     $('lines').innerHTML = codes.map(function(code){
@@ -1324,6 +1412,12 @@ function copy(text, noteEl, okMsg, fallbackEl){
 async function submit(withoutContact){
   if(sending) return;
   $('fail').hidden = true;
+  /* r7：送出前再對一次最小訂購單位（正常操作到不了這裡；防品項表剛改、清單還沒整理的空檔）。不足的移出清單、在清單上方說明，這一次不送出 */
+  const low = Object.keys(cart).filter(function(code){ const it = BY[code]; return it && !minOK(it, cart[code].s, cart[code].n); });
+  if(low.length){
+    low.forEach(function(code){ noteLow(BY[code], cart[code].s, cart[code].n); delete cart[code]; });
+    touchCart(); renderLines(); $('minNote').scrollIntoView({block:'center'}); return;
+  }
   if(!count()){ renderLines(); return; }
   if(!validate()) return;
   if(APPS_SCRIPT_URL && !contactReminderAccepted && !$('i-line').value.trim() && !emailValue() &&
@@ -1362,7 +1456,7 @@ async function submit(withoutContact){
   const who = $('i-pharmacy').value.trim();
   const link = token && pageUrl() ? pageUrl() + '?q=' + token : '';
   if(token) saveLast({no:orderNo, token:token, last3:$('i-phone').value.replace(/\D/g, '').slice(-3), at:Date.now()});
-  cart = {}; resetContactReminder(); clientId = ''; $('i-memo').value = ''; save();
+  cart = {}; Object.keys(minDropped).forEach(function(k){ delete minDropped[k]; }); resetContactReminder(); clientId = ''; $('i-memo').value = ''; save();
   calcApplied = []; calcSave();                              /* 這張單送出了：上一次試算加進清單的紀錄一併清掉 */
   $('i-receipt').checked = false; syncReceipt();
   $('ono').textContent = orderNo; $('doneNote').textContent = '';
@@ -1551,7 +1645,7 @@ function fitSpec(it, need){                                  /* 取不到回傳 
   return null;
 }
 const lineItem = function(L){ const it = L.code ? BY[L.code] : null; return it && !it.off && it.weight ? it : null; };
-const lineOK = function(L){ const it = lineItem(L); return L.k === 'item' && !!it && specOK(it, L.spec) && L.qty >= 1; };   /* 這一行可以加入清單 */
+const lineOK = function(L){ const it = lineItem(L); return L.k === 'item' && !!it && specOK(it, L.spec) && L.qty >= 1 && minOK(it, L.spec, L.qty); };   /* 這一行可以加入清單 */
 function herbsNote(L, it){                                   /* 配方裡的叫法和品名不一樣、或兩味併成一行時，註明是哪幾味（只有名稱） */
   const h = L.herbs || (L.herb ? String(L.herb).split('、') : []);
   return h.length && (h.length > 1 || h[0] !== it.name) ? '<div class="help">配方藥材：' + esc(h.join('、')) + '</div>' : '';
@@ -1612,7 +1706,7 @@ function addCalc(){
   const note = $('calcNote');
   if(calcRes.lines.some(function(L){ return L.k === 'pick'; })){ const el = document.querySelector('#calcLines [data-pick]'); if(el) el.scrollIntoView({block:'center'}); return; }
   /* 上一次試算加進去的先拿掉（清單裡那一項沒被動過才拿），所以重按、改檔次再按，都不會重複加 */
-  calcApplied.forEach(function(a){ const c = cart[a.code]; if(c && c.s === a.s && c.n === a.n){ if(a.ps && BY[a.code] && specOK(BY[a.code], a.ps)) cart[a.code] = {s:a.ps, n:a.pn}; else delete cart[a.code]; } });
+  calcApplied.forEach(function(a){ const c = cart[a.code]; if(c && c.s === a.s && c.n === a.n){ if(a.ps && BY[a.code] && specOK(BY[a.code], a.ps) && minOK(BY[a.code], a.ps, a.pn)) cart[a.code] = {s:a.ps, n:a.pn}; else delete cart[a.code]; } });
   calcApplied = [];
   let done = 0; const merged = [], skipped = [], asks = [], counts = [];
   calcRes.lines.forEach(function(L){
