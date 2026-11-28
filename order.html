@@ -6,62 +6,77 @@
 <meta name="theme-color" content="#FFFDF9">
 <title>藥局訂購</title>
 <style>
-/* r4（r3＋馬面 V3 審查的 B 類美編＋r4 決議）：依 ux-spec-mamian.md 與 ux-review-mamian.md。暖米白紙面、茶綠主色、不用陰影。基準寬 390px，驗收 320–430px。
-   框線分兩種：
-     有意義的（分辨可點、選中、可輸入）→ --ctl 或 --green，和相鄰底色的對比都 ≥ 3:1
-     裝飾的（卡片外框、分隔線）        → --edge、--line，可以淺 */
+/* r5（r4＋馬面視覺改版＋連點放大修正）。方向：現代漢方 × 溫潤藥房 × 專業訂購介面。
+   只動樣式：HTML、JS 不改；r4 的 class、id、狀態 class（.on .miss .ok .bad .lock .more…）和 CSS 變數名稱全部保留。
+   基準寬 390px，驗收 320–430px。黏頂區（113px）、標題列（56px）、底部固定列（73px）的高度和 r4 一樣，JS 若有寫死的位移不受影響。
+   框線分兩種（沿用 r4 決議）：
+     有意義的（輸入框、未選的規格鈕、單選／核取框）→ --ctl 或 --green，和相鄰底色的對比都 ≥ 3:1
+     裝飾的（卡片外框、分隔線、分類鈕、次要按鈕）  → --edge、--line、--edge-g，可以淺
+   連點放大：html 和所有可點元件都是 touch-action:manipulation（只關掉「點兩下放大」，雙指縮放照常）；輸入框一律 ≥ 16px。
+   不用外部字型、圖片。 */
 :root{
-  --page:#F7F4EE; --card:#FFFDF9; --photo:#F3EDE4; --ink:#292D27; --ink2:#62675D;
-  --green:#244B38; --on:#FFFFFF; --sel:#E6EEE6; --wood:#795A40;
-  --ctl:#82877A;      /* 有意義的框線：未選的規格鈕、分類鈕、輸入框、單選／核取框。對卡片 3.63、白 3.69、頁面 3.36、淡綠 3.11 */
-  --line:#DDD8CE;     /* 裝飾：分隔線、標題列底線 */
-  --edge:#E4DFD5;     /* 裝飾：卡片外框、選項列外框 */
-  --fill:#F0EDE6;     /* 控制器底色：搜尋欄、數量控制（不靠框線） */
+  --page:#F6F3ED; --card:#FFFDFA; --photo:#EEE9E0; --ink:#29332C; --ink2:#62695E;
+  --green:#244B3B; --green-d:#193B2E; --on:#FFFFFF; --sel:#E6EEE7; --wood:#8A6040;
+  --ctl:#82877A;      /* 有意義的框線：未選的規格鈕、輸入框、單選／核取框。對卡片 3.63、白 3.69、頁面 3.33、淡綠 3.12 */
+  --line:#E7E1D8;     /* 裝飾：分隔線、標題列底線 */
+  --edge:#E2DCD1;     /* 裝飾：卡片外框、選項列外框、未選的分類鈕 */
+  --edge-g:#C8D2C8;   /* 裝飾：淡綠描邊（「全部分類」鈕、次要按鈕） */
+  --fill:#EEE9E0;     /* 控制器底色：搜尋欄、數量控制（不靠框線） */
+  --dis:#A09F96;      /* 停用的「−」（數量 0 時降低對比） */
+  --ghost:#A49B8A;    /* 「暫無照片」的小圖示 */
   --tip:#F4EBDD; --tip-ink:#725126; --red:#A33025; --red-bg:#FBECE8; --off:#EAE7E0; --off-ink:#676960;
+  --shadow:0 2px 8px rgba(43,51,42,.035);        /* 卡片：極淡的一層 */
+  --shadow-bar:0 -4px 18px rgba(43,51,42,.06);   /* 底部固定列 */
   --pad:16px;
   color-scheme:light;
 }
 @media (max-width:359px){:root{--pad:12px}}
-*{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-html{overflow-x:hidden}
-body{background:var(--page);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:16px;line-height:24px;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+html{overflow-x:hidden;touch-action:manipulation}   /* 整頁關掉「點兩下放大」：數量格、選項列、卡片空白處都算在內 */
+body{background:var(--page);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;font-size:16px;line-height:24px;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.lock{overflow:hidden}   /* 彈窗開著：背景不捲動（頁面位置、黏頂的搜尋列都不動） */
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}   /* 保底：iPhone 聚焦小於 16px 的欄位會自動放大，而且不會自己縮回去 */
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}   /* 連點時不選字 */
+/* 連點不放大：可點的元件逐一標明（和 html 那一條重複是故意的，舊版 iOS 只認元件自己或上層的設定） */
+a,button,input,select,textarea,label,summary,[role="button"],
+.step,.step *,.chip,.cat,.catall,.radio,.ph,.nm,.lrow,.tool,.hback,.cartbtn,.main,.sub,.txtbtn,.rmbtn,.pclose,.dphoto{touch-action:manipulation}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.wrap{max-width:430px;margin:0 auto;min-height:100vh;background:var(--page)}
+.wrap{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--page)}
 .pad{padding:16px var(--pad) calc(24px + env(safe-area-inset-bottom))}
 .stack{display:flex;flex-direction:column;gap:16px}
 .help{font-size:14px;line-height:21px;color:var(--ink2);margin:0}
 .empty{padding:24px 0;text-align:center;color:var(--ink2);margin:0}
 
-/* 標題列（B01）：56px、暖白平面、細底線；店名不搶標題 */
+/* 標題列：56px、象牙白平面、細底線；店名不搶標題 */
 .hd{height:56px;display:flex;align-items:center;gap:8px;padding:0 var(--pad);background:var(--card);border-bottom:1px solid var(--line)}
-.hd h1{flex:1;min-width:0;margin:0;font-size:20px;line-height:28px;font-weight:700;color:var(--green)}
+.hd h1{flex:1;min-width:0;margin:0;font-size:20px;line-height:28px;font-weight:700;letter-spacing:.02em;color:var(--green)}
 .hd .shop{flex:none;font-size:14px;line-height:21px;font-weight:500;color:var(--wood)}
 .hback{flex:none;min-width:44px;height:44px;margin-left:-8px;padding:0 8px;border:0;background:none;color:var(--green);font-size:16px;line-height:24px;font-weight:600}
 
-/* 搜尋與分類（黏在頂部，約 112px） */
+/* 搜尋與分類（黏在頂部；高度維持 r4 的 113px） */
 .tools{position:sticky;top:0;z-index:5;background:var(--page);padding:8px var(--pad) 4px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
 .search{position:relative}
-/* 搜尋欄（B02）：柔和填色、平常沒有框，聚焦才出現茶綠框。字級 16px，iPhone 不會自動放大畫面 */
-.search input{width:100%;height:48px;border:1px solid transparent;border-radius:12px;background:var(--fill);padding:0 48px 0 44px;font-size:16px;line-height:24px}
+/* 搜尋欄：48px、淺燕麥填色、平常沒有框，聚焦才出現深綠框。字級 16px，iPhone 不會自動放大畫面 */
+.search input{width:100%;height:48px;border:1px solid transparent;border-radius:12px;background:var(--fill);padding:0 48px 0 44px;font-size:16px;line-height:24px;-webkit-appearance:none;appearance:none}
 .search input:focus{outline:none;background:var(--card);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
 .search svg{position:absolute;left:14px;top:14px;width:20px;height:20px;stroke:var(--ink2)}
 .search .clear{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;color:var(--ink2)}
 .search input[type="search"]::-webkit-search-cancel-button,
 .search input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
 .catbar{display:flex;gap:8px;align-items:center}
-.catall{flex:none;min-width:72px;height:44px;padding:0 10px;border:1px solid var(--green);border-radius:8px;background:var(--card);color:var(--green);font-size:15px;line-height:22px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.catall{flex:none;min-width:72px;height:44px;padding:0 12px;border:1px solid var(--edge-g);border-radius:10px;background:var(--card);color:var(--green);font-size:14px;line-height:21px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 .catall svg{width:16px;height:16px;flex:none}
 .cats{position:relative;flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:calc(var(--pad) * -1);padding-right:32px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 .cats::-webkit-scrollbar{display:none}
-.cat{flex:none;min-height:44px;padding:0 12px;border:1px solid var(--ctl);border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px;font-weight:500;white-space:nowrap}
-.cat[aria-pressed="true"]{background:var(--sel);border-color:var(--green);color:var(--green);font-weight:700}
+/* 分類鈕：未選＝象牙白底＋淺框（不擠）；選中＝深綠底白字，一眼看得出目前分類。名稱不折行，超出就橫向捲動 */
+.cat{flex:none;min-height:44px;padding:0 13px;border:1px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px;line-height:21px;font-weight:500;white-space:nowrap}
+.cat:active,.catall:active{background:var(--sel)}
+.cat[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on);font-weight:600}
 
-/* 首頁的次級列（B04）：出貨與運費說明是「說明」（14px／500、純文字列）；藥膳用量試算是「工具入口」（淡茶綠底、15px／600、有圖示） */
+/* 首頁的次級列：出貨與運費說明是「說明」（14px／500、純文字列）；藥膳用量試算是「工具入口」（淡草本綠底、15px／600、有圖示） */
 .links{padding:0 var(--pad);display:flex;flex-direction:column}
 .lrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-size:14px;line-height:21px;font-weight:500;text-align:left}
 .lrow > span:first-of-type{flex:1;min-width:0}
@@ -71,55 +86,60 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lrow.go{border-bottom:1px solid var(--line);font-size:15px;line-height:22px;font-weight:600}   /* 列表裡的「還有 N 項相關品項」 */
 .info{padding:0 0 8px;font-size:14px;line-height:21px}
 .info p{margin:0 0 8px}
-.tool{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:4px 0;padding:6px 12px;border:0;border-radius:10px;background:var(--sel);color:var(--ink);text-align:left}
+.tool{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:4px 0;padding:6px 12px;border:0;border-radius:12px;background:var(--sel);color:var(--ink);text-align:left}
 .tool svg{flex:none;width:18px;height:18px;color:var(--green)}
 .tool .tt{flex:1;min-width:0;display:flex;flex-direction:column}
 .tool b{font-size:15px;line-height:20px;font-weight:600;color:var(--green)}
 .tool small{font-size:13px;line-height:20px;color:var(--ink2)}
 .tool .arr{flex:none;font-size:18px;line-height:1;color:var(--green)}
 
-/* 商品列表（B05）：卡片只留一層淡外框；數量控制不加外框 */
-.sec{padding:12px var(--pad) 0}
-.sec h2{margin:0 0 8px;font-size:18px;line-height:26px;font-weight:600}
-.subh{margin:12px 0 0;padding:0 0 4px;border-bottom:1px solid var(--line);font-size:14px;line-height:21px;font-weight:600;color:var(--wood)}
+/* 商品列表：區塊標題 19px／700；卡片＝象牙白＋淡外框＋極淡陰影＋14px 圓角，照片 1:1、內縮、9px 圓角、不裁切不拉伸 */
+.sec{padding:24px var(--pad) 0}
+.sec h2{margin:0 0 12px;font-size:19px;line-height:27px;font-weight:700}
+.subh{margin:16px 0 0;padding:0 0 4px;border-bottom:1px solid var(--line);font-size:14px;line-height:21px;font-weight:600;color:var(--wood)}
 .sec h2 + .subh{margin-top:0}
 .subh + .grid{margin-top:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pcard{background:var(--card);border:1px solid var(--edge);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
-.pcard.on{border-color:var(--green)}
-.pcard .ph{width:100%;aspect-ratio:1/1}
-.pcard .body{padding:12px 12px 0;display:flex;flex-direction:column;gap:4px;min-width:0}
-.pcard > .buy,.pcard > .offbox{margin:8px 12px 12px}
-.pcard > .buy{margin-top:auto;padding-top:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow);padding:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pcard.on{border-color:var(--green)}   /* 已選（數量 > 0）：細綠框，不另外加「已選購」文字 */
+.pcard .ph{width:100%;aspect-ratio:1/1;border-radius:9px}
+.pcard .body{padding:10px 0 0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pcard > .buy,.pcard > .offbox{margin:10px 0 0}
+.pcard > .buy{margin-top:auto;padding-top:10px}   /* 數量列置底：同一列卡片的加減鈕對齊，規格行數不同也一樣 */
 /* 多規格（非秤重）品項：跨兩欄、整列呈現，選規格前後高度不變 */
-.pcard.wide{grid-column:1/-1;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:"ph body" "buy buy";gap:8px 12px;padding:12px}
-.pcard.wide .ph{grid-area:ph;border-radius:10px}
+.pcard.wide{grid-column:1/-1;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:"ph body" "buy buy";gap:10px 12px;padding:12px}
+.pcard.wide .ph{grid-area:ph;border-radius:9px}
 .pcard.wide .body{grid-area:body;padding:0}
 .pcard.wide > .buy,.pcard.wide > .offbox{grid-area:buy;margin:0;padding:0}
 @media (max-width:359px){   /* 窄螢幕：改單欄，卡片一律橫式；不把加減鈕壓小 */
   .grid{grid-template-columns:1fr}
-  .pcard{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:"ph body" "buy buy";gap:8px 12px;padding:12px}
-  .pcard .ph{grid-area:ph;border-radius:10px}
+  .pcard{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:"ph body" "buy buy";gap:10px 12px;padding:12px}
+  .pcard .ph{grid-area:ph;border-radius:9px}
   .pcard .body{grid-area:body;padding:0}
   .pcard > .buy,.pcard > .offbox{grid-area:buy;margin:0;padding:0}
 }
-.ph{position:relative;display:block;border:0;padding:0;background:var(--photo);overflow:hidden;color:var(--ink2);font-size:14px;line-height:21px}
+.ph{position:relative;display:block;border:0;padding:0;background:var(--photo);overflow:hidden;color:var(--ink2);font-size:12px;line-height:18px}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 .ph img.ok{opacity:1}
-.ph .none{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:4px}
+.ph .none{display:none;position:absolute;inset:0;place-items:center;place-content:center;text-align:center;padding:4px}
 .ph.miss .none{display:grid}
-.nm{position:relative;display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font-size:16px;line-height:24px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.pcard .ph .none::before{content:"";width:26px;height:20px;margin-bottom:6px;border:1.5px solid var(--ghost);border-radius:5px;background:radial-gradient(circle at 32% 38%,var(--ghost) 0 2px,transparent 2.6px)}   /* 沒有照片：同樣的 1:1 容器，放一個低對比小圖示（純 CSS 畫的） */
+.nm{position:relative;display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font-size:16px;line-height:22px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .nm::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}   /* 品名的觸控區加大到 44px，版面不變 */
-.meta{font-size:14px;line-height:20px;color:var(--ink2);overflow-wrap:anywhere}
+.meta{font-size:14px;line-height:21px;color:var(--ink2);overflow-wrap:anywhere}
 .meta.c2,.meta.c3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .meta.c2{-webkit-line-clamp:2}
 .meta.c3{-webkit-line-clamp:3}
-.warn{font-size:14px;line-height:21px;font-weight:600;color:var(--wood);overflow-wrap:anywhere}
+.warn{font-size:13px;line-height:20px;font-weight:600;color:var(--wood);overflow-wrap:anywhere}   /* 藥師提醒：茶褐色，不用大紅 */
 .warn::before{content:"※ "}
-.rows{display:flex;flex-direction:column}
-.row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.row .ph{flex:none;width:64px;height:64px;border-radius:10px}
-.row .txt{flex:1 1 88px;min-width:0;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+/* 橫式品項列（水藥即飲包等）：和直式卡片同一套語言——象牙白、淡外框、14px 圓角；圖 52px；品名和數量鈕垂直置中，長規格放下一行 */
+.rows{display:flex;flex-direction:column;gap:10px}
+* + .rows,.rows + .grid{margin-top:12px}
+.row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 10px;padding:12px;background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow)}
+.row.on{border-color:var(--green)}
+.row .ph{flex:none;width:52px;height:52px;border-radius:8px}
+.row .ph .none{padding:0 10px;line-height:16px}   /* 小圖裡的「暫無照片」排成兩行 */
+.row .txt{flex:1 1 88px;min-width:0;min-height:52px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .row > .buy{flex:none;margin-left:auto;align-self:center}
 .row > .buy.full{flex:1 1 100%;margin-left:0}
 @media (max-width:374px){.row > .buy.chips{flex:1 1 100%;margin-left:0}}   /* 窄螢幕：規格鈕一律放下一行 */
@@ -132,9 +152,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pick .plab{grid-column:1/-1;margin:0}
 .plab.qlab{margin:12px 0 4px}
 @media (max-width:339px){.pick{grid-template-columns:1fr}}   /* 320px：規格鈕改兩列全寬，不縮字 */
-/* 規格鈕：單層 1px 框線。未選用 --ctl（≥ 3:1）；選中＝淡綠底＋茶綠框＋勾。勾的位置（14px＋6px 間距）固定留著，選不選都一樣大 */
-.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:72px;padding:0 18px 0 4px;border:1px solid var(--ctl);border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
+/* 規格鈕：單層 1px 框線。未選用 --ctl（≥ 3:1，r4 決議）；選中＝淡草本綠底＋深綠框＋勾。勾的位置（14px＋6px 間距）固定留著、字重不變，選不選都一樣大 */
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:72px;padding:0 18px 0 4px;border:1px solid var(--ctl);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
 .chip::before{content:"✓";flex:none;width:14px;font-size:14px;line-height:1;font-weight:700;text-align:center;visibility:hidden}
+.chip:active{background:var(--sel)}
 .chip[aria-pressed="true"]{background:var(--sel);border-color:var(--green);color:var(--green)}
 .chip[aria-pressed="true"]::before{visibility:visible}
 .chip.more{min-width:0;border:0;background:none;color:var(--green);padding:0 8px;gap:4px}   /* 「更多份量」：文字鈕＋向下箭頭，沒有框 */
@@ -145,47 +166,58 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pick .chip b{display:block;font-weight:600}
 .pick .chip small{display:block;font-size:13px;line-height:20px;font-weight:400;color:var(--ink2)}   /* 規格的補充說明（例：約 100–120 g） */
 .pick .chip.two{min-height:60px}
-/* 數量控制（B05）：減 44／數字 44／加 44。沒有外框：靠淡底色和「−」「＋」辨識，加號是茶綠底白字；已選（數量 > 0）才有一圈茶綠框 */
+/* 數量控制：減 44／數字 44／加 44，觸控區都是 44 × 44。淺燕麥底、沒有外框；「＋」是深綠底白字的圓角方塊。
+   數量 0：「−」降低對比。已選（數量 > 0）：底色換成淡草本綠，外加一圈深綠細框 */
 .step{flex:none;display:inline-flex;border-radius:10px;background:var(--fill);overflow:hidden}
-.step.on{box-shadow:inset 0 0 0 1px var(--green)}
-.step button{width:44px;height:44px;border:0;background:none;color:var(--green);font-size:22px;line-height:1}
+.step.on{background:var(--sel);box-shadow:inset 0 0 0 1px var(--green)}
+.step button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--green);font-size:22px;line-height:1;font-weight:400}
 .step button[data-k="inc"]{background:var(--green);color:var(--on)}
-.step button:disabled{background:none;color:var(--off-ink);cursor:default}
-.step button[data-k="inc"]:disabled{background:var(--off)}
-.step input,.step .n{width:44px;height:44px;border:0;border-radius:0;background:none;text-align:center;font-size:16px;font-weight:700;padding:0;-moz-appearance:textfield}
-.step .n{display:grid;place-items:center;white-space:nowrap}
+.step button[data-k="inc"]:active{background:var(--green-d)}
+.step button:disabled{background:none;color:var(--dis);cursor:default}
+.step button[data-k="inc"]:disabled{background:var(--off);color:var(--off-ink)}
+.step button:focus-visible,.step input:focus-visible{outline-offset:-3px}   /* .step 會裁切外溢，焦點框畫在裡面 */
+.step button[data-k="inc"]:focus-visible{outline-color:var(--on)}
+.step input,.step .n{width:44px;height:44px;border:0;border-radius:0;background:none;text-align:center;font-size:17px;font-weight:600;padding:0;-moz-appearance:textfield}
+.step .n{display:grid;place-items:center;white-space:nowrap;-webkit-user-select:none;user-select:none}   /* 連點時不要選到數字、跳出「拷貝」選單 */
 .step input:disabled{color:var(--off-ink)}
 .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+@media (min-width:360px){   /* 雙欄直式卡片：數量列撐滿卡片寬，「−」靠左、「＋」靠右，中間是數字 */
+  .pcard:not(.wide) .step{display:flex;flex:1 1 auto}
+  .pcard:not(.wide) .step input,.pcard:not(.wide) .step .n{flex:1 1 44px;min-width:44px}
+}
 .offbox{background:var(--off);color:var(--off-ink);border-radius:10px;padding:8px 12px;font-size:14px;line-height:21px}
-.spacer{height:calc(88px + env(safe-area-inset-bottom))}
+.spacer{height:calc(88px + env(safe-area-inset-bottom))}   /* 最後一筆品項不被底部固定列蓋住 */
 
-/* 底部固定列（B08）：一條分隔線，不用陰影；按鈕裡「查看訂購清單」和「N 項」分兩層 */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom))}
+/* 底部固定列：象牙白、一條淡線＋向上的淡陰影；主按鈕 52px、12px 圓角；「查看訂購清單」和「N 項」分兩層 */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--edge);box-shadow:var(--shadow-bar);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .bar .in{max-width:calc(430px - var(--pad) * 2);margin:0 auto}
-.cartbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:48px;padding:0 16px;border:0;border-radius:10px;background:var(--green);color:var(--on);text-align:left}
-.cartbtn .t{font-size:16px;line-height:24px;font-weight:600}
-.cartbtn .c{flex:none;min-width:52px;height:28px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.16);font-size:14px;line-height:28px;font-weight:500;text-align:center}
-.main{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--green);color:var(--on);font-size:16px;line-height:24px;font-weight:600;text-align:center;text-decoration:none;padding:12px 16px}
+.cartbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:52px;padding:0 16px;border:0;border-radius:12px;background:var(--green);color:var(--on);text-align:left}
+.cartbtn:active{background:var(--green-d)}
+.cartbtn .t{font-size:16px;line-height:24px;font-weight:700}
+.cartbtn .c{flex:none;min-width:52px;height:28px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;line-height:28px;font-weight:500;text-align:center;white-space:nowrap}
+.main{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--green);color:var(--on);font-size:16px;line-height:24px;font-weight:700;text-align:center;text-decoration:none;padding:14px 16px}
+.main:active{background:var(--green-d)}
 .main:disabled{background:var(--off);color:var(--off-ink);cursor:not-allowed}
-.sub{display:block;width:100%;min-height:44px;border:1px solid var(--green);border-radius:8px;background:var(--card);color:var(--green);font-size:15px;line-height:22px;font-weight:600;text-align:center;text-decoration:none;padding:10px 16px}
+.sub{display:block;width:100%;min-height:44px;border:1px solid var(--edge-g);border-radius:12px;background:var(--card);color:var(--green);font-size:16px;line-height:24px;font-weight:600;text-align:center;text-decoration:none;padding:9px 16px}   /* 次要操作：淺色描邊 */
+.sub:active{background:var(--sel)}
 .txtbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px;border:0;background:none;color:var(--green);font-size:15px;line-height:22px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
-/* 區塊卡片、表單（B07）：外層卡片只有淡外框；輸入框是唯一「有意義的框」；配送、收據選項的框線退成淡色，圓鈕／方框自己畫（≥ 3:1） */
-.card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:12px}
-.card h2{margin:0 0 8px;font-size:18px;line-height:26px;font-weight:600}
+/* 區塊卡片、表單：外層卡片和商品卡片同一套（淡外框＋極淡陰影＋14px 圓角）；輸入框是唯一「有意義的框」；配送、收據選項的框線退成淡色，圓鈕／方框自己畫（≥ 3:1） */
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow);padding:12px}
+.card h2{margin:0 0 8px;font-size:18px;line-height:26px;font-weight:700}
 .hr{height:1px;background:var(--line);margin:16px 0 12px}
 .lab{font-size:14px;line-height:21px;font-weight:600;margin:0}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .card h2 + .field{margin-top:0}
 .field label{font-size:14px;line-height:21px;font-weight:600}
-.field input,.field textarea{width:100%;min-height:48px;border:1px solid var(--ctl);border-radius:8px;background:#fff;padding:11px 12px;font-size:16px;line-height:24px}
+.field input,.field textarea{width:100%;min-height:48px;border:1px solid var(--ctl);border-radius:10px;background:#fff;padding:11px 12px;font-size:16px;line-height:24px}
 .field textarea{min-height:80px;resize:vertical}
 .field input::placeholder,.field textarea::placeholder,.search input::placeholder{color:var(--ink2);opacity:1}
 .field .err{display:none;font-size:14px;line-height:21px;color:var(--red)}
 .field .err::before{content:"！"}
 .field.bad input,.field.bad textarea{border-color:var(--red);background:var(--red-bg)}
 .field.bad .err{display:block}
-.radio{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--card);margin-top:8px;cursor:pointer}
+.radio{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--card);margin-top:8px;cursor:pointer}
 .radio.on{border-color:var(--green);background:var(--sel)}
 .radio input{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:20px;height:20px;margin:0;border:1.5px solid var(--ctl);background:#fff}
 .radio input[type="radio"]{border-radius:50%}
@@ -202,7 +234,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tipbox p + p{margin-top:6px}
 .tipbox .okline{font-weight:700}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.confirm{background:var(--sel);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.confirm{background:var(--sel);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .confirm h3{margin:0;font-size:15px;line-height:22px;font-weight:600}
 .confirm p{margin:0;font-size:14px;line-height:21px}
 .confirm .fine{font-size:13px;line-height:20px;color:var(--ink2)}
@@ -218,7 +250,7 @@ details.rule[open] summary{text-decoration:none}
 .line{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
 .line:first-child{padding-top:4px}
 .line:last-child{border-bottom:0;padding-bottom:0}
-.line .nm2{font-size:16px;line-height:24px;font-weight:600;overflow-wrap:anywhere}
+.line .nm2{font-size:16px;line-height:22px;font-weight:700;overflow-wrap:anywhere}
 .line .pend{font-size:14px;line-height:21px;font-weight:400;color:var(--ink2);margin-left:6px}
 .line .l2{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .line .sq{flex:1 1 auto;min-width:0;font-size:15px;line-height:22px;color:var(--ink2);overflow-wrap:anywhere}
@@ -236,22 +268,22 @@ details.rule[open] summary{text-decoration:none}
 .done .tick{width:32px;height:32px;margin:0 auto;color:var(--green)}
 .done h2{font-size:22px;line-height:30px}
 .ono{font-size:26px;line-height:34px;font-weight:700;overflow-wrap:anywhere}
-.out{width:100%;min-height:220px;border:1px solid var(--ctl);border-radius:8px;background:#fff;padding:12px;font-size:14px;line-height:21px}
+.out{width:100%;min-height:220px;border:1px solid var(--ctl);border-radius:10px;background:#fff;padding:12px;font-size:16px;line-height:24px}   /* r4 是 14px：點進去會觸發 iPhone 自動放大，改 16px */
 .note{font-size:14px;line-height:21px;color:var(--green);font-weight:700;min-height:21px}
 .note:empty{display:none}
 
 /* 彈窗：全部分類、品項詳情（底部滑出）、照片放大 */
-.ov{position:fixed;inset:0;z-index:20;background:rgba(41,45,39,.4);display:flex;align-items:flex-end;justify-content:center}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(41,51,44,.4);display:flex;align-items:flex-end;justify-content:center}
 /* 彈窗三區：上方標題列（固定）／中間內容（唯一會捲動的地方）／下方操作欄（固定，在正常排版裡，不是 position:fixed，不會蓋住內容） */
-.ov .panel{width:100%;max-width:430px;max-height:94vh;max-height:94dvh;background:var(--page);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.ov .panel{width:100%;max-width:430px;max-height:92vh;max-height:92dvh;background:var(--page);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
 .ov .ptop{flex:none;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 var(--pad);border-bottom:1px solid var(--line)}
 .ov .ptop h2{margin:0;font-size:16px;line-height:24px;font-weight:600;color:var(--ink2)}
 .ov .pclose{flex:none;min-width:64px;height:48px;border:0;background:none;color:var(--green);font-size:15px;line-height:22px;font-weight:600}
-.ov .pbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px var(--pad) 16px}
-.ov .pfoot{position:relative;flex:none;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
-.ov .pfoot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + 1px);height:28px;background:linear-gradient(rgba(247,244,238,0),var(--page));pointer-events:none;opacity:0;transition:opacity .15s}
+.ov .pbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px var(--pad)}
+.ov .pfoot{position:relative;flex:none;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--card)}
+.ov .pfoot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + 1px);height:28px;background:linear-gradient(rgba(246,243,237,0),var(--page));pointer-events:none;opacity:0;transition:opacity .15s}
 .ov .panel.more .pfoot::before{opacity:1}   /* 下面還有內容時，操作欄上緣淡出，提示可以往下捲；捲到底就消失 */
-/* 全部分類（B03）：最上面「全部品項」，下面分三組（只是畫面上的分組，分類名稱和資料不動）。分類鈕文字靠左，選中的右邊打勾 */
+/* 全部分類：最上面「全部品項」，下面分三組（只是畫面上的分組，分類名稱和資料不動）。分類鈕文字靠左，選中的右邊打勾 */
 .cgroup{margin-top:20px}
 .cgroup h3{margin:0 0 8px;font-size:13px;line-height:20px;font-weight:600;color:var(--wood)}
 .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -259,7 +291,7 @@ details.rule[open] summary{text-decoration:none}
 .catgrid .cat::after{content:"✓";flex:none;width:16px;text-align:center;visibility:hidden}
 .catgrid .cat[aria-pressed="true"]::after{visibility:visible}
 .catgrid .cat.all{grid-column:1/-1}
-.dphoto{position:relative;display:block;width:100%;height:200px;margin:0 0 12px;border:0;padding:0;border-radius:10px;background:var(--photo);overflow:hidden}
+.dphoto{position:relative;display:block;width:100%;height:200px;margin:0 0 12px;border:0;padding:0;border-radius:12px;background:var(--photo);overflow:hidden}
 .dphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 .dphoto img.ok{opacity:1}
 .dname{margin:4px 0 0;font-size:20px;line-height:28px;font-weight:700;overflow-wrap:anywhere}
@@ -271,14 +303,14 @@ details.rule[open] summary{text-decoration:none}
 .dsec{margin-top:20px}
 .dsec h3{margin:0 0 8px;font-size:17px;line-height:24px;font-weight:600}
 .dsec p{margin:0}
-/* 成分（B06）：暖白底一塊、雙欄、每列間距 4px、名稱前一顆木棕小圓點。只有名稱，不做成標籤 */
-.ingbox{background:var(--card);border-radius:10px;padding:10px 12px}
+/* 成分：象牙白底一塊、雙欄、每列間距 4px、名稱前一顆茶褐小圓點。只有名稱，不做成標籤 */
+.ingbox{background:var(--card);border-radius:12px;padding:10px 12px}
 .ing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;margin:0;padding:0;list-style:none}
 .ing li{position:relative;padding-left:12px;font-size:15px;line-height:22px;overflow-wrap:anywhere}
 .ing li::before{content:"";position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--wood)}
 .dsec .ingnote{margin:8px 0 0;font-size:13px;line-height:20px;color:var(--ink2)}
 .zoom{position:fixed;inset:0;z-index:30;background:rgba(20,22,18,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
-.zoom img{max-width:100%;max-height:72vh;border-radius:10px;background:var(--photo)}
+.zoom img{max-width:100%;max-height:72vh;border-radius:12px;background:var(--photo)}
 .zoom p{margin:0;color:#fff;font-weight:700;text-align:center}
 .zoom .sub{max-width:200px}
 
@@ -299,8 +331,8 @@ details.rule[open] summary{text-decoration:none}
 .cline .cask{flex:none;font-size:14px;line-height:21px;font-weight:600;color:var(--wood);white-space:nowrap}
 .cline .pick{margin-top:4px}
 #calcLines[aria-busy="true"]{opacity:.55;pointer-events:none}
-.mto-badge{display:inline-block;border-radius:4px;padding:1px 5px;background:#E6EEE6;color:#244B38;font-size:12px;font-weight:600;white-space:nowrap}
-.mto-info{margin:4px 0 10px;font-size:14px;color:#244B38}
+.mto-badge{display:inline-block;border-radius:4px;padding:1px 5px;background:var(--sel);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+.mto-info{margin:4px 0 10px;font-size:14px;color:var(--green)}
 </style>
 </head>
 <body>
