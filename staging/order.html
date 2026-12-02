@@ -136,8 +136,8 @@ a,button,input,select,textarea,label,summary,[role="button"],
 /* 沒有照片：同樣的容器，放對應品牌的 logo（寬 40%、35% 透明度），下面保留「暫無照片」。拾貳盞的品項放拾貳盞 logo，其餘放永聖 logo。
    用背景圖畫：缺照片時才會去載入；只出現在沒有照片的格子，不疊在任何照片上（不是浮水印） */
 .ph .none{grid-template-columns:100%}
-.ph .none::before{content:"";width:40%;aspect-ratio:58/40;margin-bottom:6px;background:url(images/logo-yongsheng.png) center/contain no-repeat;opacity:.35}
-.ph.tea .none::before{aspect-ratio:29/32;background-image:url(images/logo-12zhan.png)}
+.ph .none::before{content:"";width:40%;aspect-ratio:58/40;margin-bottom:6px;background:url(../images/logo-yongsheng.png) center/contain no-repeat;opacity:.35}
+.ph.tea .none::before{aspect-ratio:29/32;background-image:url(../images/logo-12zhan.png)}
 .nm{position:relative;display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;font-size:16px;line-height:22px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .nm::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}   /* 品名的觸控區加大到 44px，版面不變 */
 .meta{font-size:14px;line-height:21px;color:var(--ink2);overflow-wrap:anywhere}
@@ -395,7 +395,7 @@ details.rule[open] summary{text-decoration:none}
 <div class="wrap" id="wrap">
   <header class="hd">
     <button class="hback" id="backBtn" type="button" hidden>‹ 返回</button>
-    <img class="hlogo" src="images/logo-yongsheng.png" alt="永聖中藥房" width="61" height="42"><h1 id="title">藥局訂購</h1>
+    <img class="hlogo" src="../images/logo-yongsheng.png" alt="永聖中藥房" width="61" height="42"><h1 id="title">藥局訂購</h1>
     <span class="shop" id="shopName">永聖中藥房</span>
     <button class="haccount" id="loginBtn" type="button">登入</button>
     <button class="haccount" id="logoutBtn" type="button" hidden>登出</button>
@@ -578,7 +578,7 @@ details.rule[open] summary{text-decoration:none}
   <main id="v-done" hidden>
     <div class="pad stack done" style="padding-top:24px">
       <section class="card stack">
-        <img class="blogo lg-done" src="images/logo-yongsheng.png" alt="永聖中藥房" width="136" height="94" loading="lazy">
+        <img class="blogo lg-done" src="../images/logo-yongsheng.png" alt="永聖中藥房" width="136" height="94" loading="lazy">
         <svg class="tick" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17l7 7L26 9"/></svg>
         <h2 style="margin:0">已收到訂單</h2>
         <p class="help" style="margin:0">這次的訂購清單和藥膳試算已經清空，下次要訂請重新選。</p>
@@ -630,7 +630,7 @@ details.rule[open] summary{text-decoration:none}
   </main>
 
   <!-- 頁尾：兩個品牌 logo（每個畫面共用） -->
-  <footer class="ft"><img src="images/logo-yongsheng.png" alt="永聖中藥房" width="100" height="69" loading="lazy"><img src="images/logo-12zhan.png" alt="拾貳盞" width="48" height="53" loading="lazy"></footer>
+  <footer class="ft"><img src="../images/logo-yongsheng.png" alt="永聖中藥房" width="100" height="69" loading="lazy"><img src="../images/logo-12zhan.png" alt="拾貳盞" width="48" height="53" loading="lazy"></footer>
 </div>
 
 <!-- 全部分類 -->
@@ -658,7 +658,7 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx9E14u2oIJH6Gv
    預設值會開啟 LINE 的分享畫面，由客人自己選擇傳給誰。 */
 const LINE_URL = 'https://line.me/R/share?text={text}';
 const SHOP_NAME = '永聖中藥房';
-const IMG_DIR = 'images/';
+const IMG_DIR = '../images/';
 const STORE_KEY = 'pharmacyOrderV3';       /* 購物車與收件資料 */
 const LAST_KEY = 'pharmacyLastOrderV3';    /* 最近一張訂單（用來「記住這台裝置」） */
 const CATALOG_KEY = 'pharmacyCatalogV6';   /* 沿用舊快取，但讀寫前都過濾成公開目錄 */
