@@ -405,8 +405,8 @@ details.rule[open] summary{text-decoration:none}
 
   <section id="v-login" hidden>
     <div class="pad stack">
-      <form id="loginForm" class="card stack">
-        <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" maxlength="254" autocomplete="username" required></div>
+      <form id="loginForm" class="card stack" method="post">
+        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
         <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" required></div>
         <p class="alert" id="loginError" role="alert" hidden></p>
         <button class="main" id="loginSend" type="submit">登入</button>
@@ -420,7 +420,7 @@ details.rule[open] summary{text-decoration:none}
         <div class="field"><label for="applyPharmacy">藥局名稱</label><input id="applyPharmacy" name="pharmacy" maxlength="60" autocomplete="organization" required></div>
         <div class="field"><label for="applyContact">聯絡人</label><input id="applyContact" name="contact" maxlength="30" autocomplete="name" required></div>
         <div class="field"><label for="applyEmail">Email</label><input id="applyEmail" name="email" type="email" maxlength="254" autocomplete="email" required></div>
-        <div class="field"><label for="applyPhone">電話</label><input id="applyPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" required></div>
+        <div class="field"><label for="applyPhone">電話</label><input id="applyPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" aria-describedby="applyPhoneHelp" required><p class="help" id="applyPhoneHelp">核准後可用 Email 登入，電話登入視資料而定。分機不用填。</p></div>
         <div class="field"><label for="applyAddress">地址</label><input id="applyAddress" name="address" maxlength="120" autocomplete="street-address" required></div>
         <div class="field"><label for="applyLineName">LINE 暱稱（選填）</label><input id="applyLineName" name="lineName" maxlength="40"></div>
         <div class="field"><label for="applyLineId">LINE ID（選填）</label><input id="applyLineId" name="lineId" maxlength="40"></div>
@@ -659,10 +659,10 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx9E14u2oIJH6Gv
 const LINE_URL = 'https://line.me/R/share?text={text}';
 const SHOP_NAME = '永聖中藥房';
 const IMG_DIR = '../images/';
-const STORE_KEY = 'pharmacyOrderV3';       /* 購物車與收件資料 */
-const LAST_KEY = 'pharmacyLastOrderV3';    /* 最近一張訂單（用來「記住這台裝置」） */
-const CATALOG_KEY = 'pharmacyCatalogV6';   /* 沿用舊快取，但讀寫前都過濾成公開目錄 */
-const SESSION_KEY = 'pharmacySessionR7';
+const STORE_KEY = 'staging_pharmacyOrderV3';       /* 購物車與收件資料 */
+const LAST_KEY = 'staging_pharmacyLastOrderV3';    /* 最近一張訂單（用來「記住這台裝置」） */
+const CATALOG_KEY = 'staging_pharmacyCatalogV6';   /* 沿用舊快取，但讀寫前都過濾成公開目錄 */
+const SESSION_KEY = 'staging_pharmacySessionR7';
 const LOGIN_ONLY_CODES = new Set(['X08']);
 
 /* ================= 品項（不含任何金額、份量或配比） =================
@@ -1514,7 +1514,7 @@ async function login(event){
   if(btn.disabled) return;
   btn.disabled = true;
   message('loginError', '');
-  const body = {action:'login', email:$('loginEmail').value.trim(), password:$('loginPassword').value};
+  const body = {action:'login', identifier:$('loginIdentifier').value.trim(), password:$('loginPassword').value};
   $('loginPassword').value = '';
   try{
     const data = await api(body);
@@ -1522,7 +1522,12 @@ async function login(event){
       message('loginError', rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
       return;
     }
-    if(!sessionReady(data)){ message('loginError', rejectReason(data) || 'Email 或密碼不對'); return; }
+    if(!sessionReady(data)){
+      // 後端缺少錯誤文案才用備援，分鐘數須與 Code.gs 的 CFG.LOGIN_LOCK_MIN 同步。
+      const fallback = data?.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '帳號或密碼不對。';
+      message('loginError', rejectReason(data) || fallback);
+      return;
+    }
     await enterAccount(data);
   }finally{ btn.disabled = false; }
 }
@@ -1568,8 +1573,8 @@ async function checkActivation(code){
   if(curView !== 'activate' || activationCode !== code) return;
   const valid = data.ok && data.state === 'valid';
   const email = data.email;
-  const hint = typeof email === 'string' && email.includes('*') ? '帳號 ' + email + '。' : '';
-  message('activateNote', valid ? hint + '請設定至少 8 碼的密碼。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
+  const hint = typeof email === 'string' && email.includes('*') ? 'Email ' + email + '。' : '';
+  message('activateNote', valid ? hint + '請設定至少 8 碼的密碼。可用 Email 登入，電話登入視資料而定。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
   $('activateForm').hidden = !valid;
 }
 async function activate(event){
@@ -2015,8 +2020,8 @@ function startQuote(token){
    後端回傳建議規格或總個數，無法取秤重規格或超過線上可訂的量則回「請洽嘉榮」；
    相容舊後端的「包內附／請洽嘉榮」。用約略的每兩顆數換算的，建議量標「約」。
    有兩個檔次的藥材由藥師選；選好的檔次送回後端重算（因為兩味可能併成同一個品項）。 */
-const CALC_KEY = 'pharmacyCalcV1';         /* 帖數、選過的檔次、上一次試算加進清單的品項 */
-const RECIPES_KEY = 'pharmacyRecipesV1';   /* 配方名稱清單（只有名稱） */
+const CALC_KEY = 'staging_pharmacyCalcV1';         /* 帖數、選過的檔次、上一次試算加進清單的品項 */
+const RECIPES_KEY = 'staging_pharmacyRecipesV1';   /* 配方名稱清單（只有名稱） */
 const MAX_TIE = 999, ASK_WHO = '請洽嘉榮', ASK_PACK = '包內附／請洽嘉榮', ASK_MARK = '【試算另洽】';
 const ASK_WHY = {login:'登入後才看得到', none:'目前沒有散裝品項', count:'這味以顆、支、片計，線上換算不了重量', over:'超過線上可以訂的量', pack:'目錄沒有這一項。向嘉榮訂成包時會附在包內；要自己分裝' + ASK_WHO};
 let RECIPES = [], recipesState = '', calcN = {}, calcPick = {}, calcApplied = [], calcRes = null, calcBusy = false, calcSeq = 0;
