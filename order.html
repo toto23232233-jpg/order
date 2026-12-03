@@ -145,7 +145,7 @@ a,button,input,select,textarea,label,summary,[role="button"],
 .meta.c3{-webkit-line-clamp:3}
 .warn{font-size:13px;line-height:20px;font-weight:600;color:var(--wood);overflow-wrap:anywhere}   /* 藥師提醒：茶褐色，不用大紅 */
 .warn::before{content:"※ "}
-/* 橫式品項列（水藥即飲包等）：和直式卡片同一套語言——象牙白、淡外框、14px 圓角；圖 52px；品名和數量鈕垂直置中，長規格放下一行 */
+/* 橫式品項列：象牙白、淡外框、14px 圓角；圖 52px；品名和數量鈕垂直置中，長規格放下一行 */
 .rows{display:flex;flex-direction:column;gap:10px}
 * + .rows,.rows + .grid{margin-top:12px}
 .row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 10px;padding:12px;background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow)}
@@ -379,6 +379,15 @@ details.rule[open] summary{text-decoration:none}
 .ft{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:8px;padding:24px var(--pad) calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .ft img{height:auto}
 #v-list:not([hidden]) ~ .ft{margin-top:32px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+/* 帳號與報價沿用訂購頁的色彩與操作尺寸。 */
+.haccount{flex:none;min-height:44px;padding:0 10px;border:1px solid var(--edge-g);border-radius:8px;background:var(--card);color:var(--green);font-weight:700}
+.account-note{margin:0;padding:8px var(--pad);background:var(--sel);color:var(--green);font-size:14px;overflow-wrap:anywhere}
+#sessionNote{background:var(--tip);color:var(--tip-ink)}
+#v-login .field,#v-apply .field,#v-activate .field{margin:0}
+#cartQuoteNote,.done-summary{margin:0}
+.price-list{display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--green);font-size:13px;line-height:20px;margin-top:4px;overflow-wrap:anywhere}
+.cart-price{color:var(--green);margin-top:4px}
+@media (max-width:359px){.hd:has(.haccount:not([hidden])) .shop{display:none}}
 </style>
 </head>
 <body>
@@ -387,7 +396,55 @@ details.rule[open] summary{text-decoration:none}
     <button class="hback" id="backBtn" type="button" hidden>‹ 返回</button>
     <img class="hlogo" src="images/logo-yongsheng.png" alt="永聖中藥房" width="61" height="42"><h1 id="title">藥局訂購</h1>
     <span class="shop" id="shopName">永聖中藥房</span>
+    <button class="haccount" id="loginBtn" type="button">登入</button>
+    <button class="haccount" id="logoutBtn" type="button" hidden>登出</button>
   </header>
+  <p class="account-note" id="accountName" hidden></p>
+  <p class="account-note" id="sessionNote" role="status" hidden></p>
+  <p class="account-note" id="catalogRetryBox" hidden><button class="sub" id="catalogRetry" type="button">重新讀取品項</button></p>
+
+  <section id="v-login" hidden>
+    <div class="pad stack">
+      <form id="loginForm" class="card stack" method="post">
+        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" required></div>
+        <p class="alert" id="loginError" role="alert" hidden></p>
+        <button class="main" id="loginSend" type="submit">登入</button>
+      </form>
+      <button class="sub" id="openApply" type="button">申請帳號</button>
+    </div>
+  </section>
+  <section id="v-apply" hidden>
+    <div class="pad stack">
+      <form id="applyForm" class="card stack">
+        <div class="field"><label for="applyPharmacy">藥局名稱</label><input id="applyPharmacy" name="pharmacy" maxlength="60" autocomplete="organization" required></div>
+        <div class="field"><label for="applyContact">聯絡人</label><input id="applyContact" name="contact" maxlength="30" autocomplete="name" required></div>
+        <div class="field"><label for="applyEmail">Email</label><input id="applyEmail" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="field"><label for="applyPhone">電話</label><input id="applyPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" aria-describedby="applyPhoneHelp" required><p class="help" id="applyPhoneHelp">核准後可用 Email 登入，電話登入視資料而定。分機不用填。</p></div>
+        <div class="field"><label for="applyAddress">地址</label><input id="applyAddress" name="address" maxlength="120" autocomplete="street-address" required></div>
+        <div class="field"><label for="applyLineName">LINE 暱稱（選填）</label><input id="applyLineName" name="lineName" maxlength="40"></div>
+        <div class="field"><label for="applyLineId">LINE ID（選填）</label><input id="applyLineId" name="lineId" maxlength="40"></div>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="alert" id="applyError" role="alert" hidden></p>
+        <button class="main" id="applySend" type="submit">送出申請</button>
+      </form>
+      <p class="tipbox" id="applyDone" role="status" hidden>收到申請了，我看過後會寄信給您。</p>
+      <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+      <button class="sub" id="applyLogin" type="button">回登入</button>
+    </div>
+  </section>
+  <section id="v-activate" hidden>
+    <div class="pad stack">
+      <p class="tipbox" id="activateNote" role="status">正在確認連結…</p>
+      <form id="activateForm" class="card stack" hidden>
+        <div class="field"><label for="activatePassword">新密碼（至少 8 碼）</label><input id="activatePassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
+        <div class="field"><label for="activateAgain">再輸入一次</label><input id="activateAgain" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
+        <p class="alert" id="activateError" role="alert" hidden></p>
+        <button class="main" id="activateSend" type="submit">設定密碼</button>
+      </form>
+      <button class="sub" id="activateLogin" type="button">去登入</button>
+    </div>
+  </section>
 
   <!-- 商品列表 -->
   <main id="v-list">
@@ -447,9 +504,9 @@ details.rule[open] summary{text-decoration:none}
       <form id="form" novalidate class="stack">
         <section class="card">
           <h2>聯絡與配送</h2>
-          <div class="field" id="f-pharmacy"><label for="i-pharmacy">藥局名稱</label><input id="i-pharmacy" autocomplete="organization" placeholder="請填藥局全名，例：○○藥局" maxlength="60"><span class="err">請填寫藥局名稱</span></div>
-          <div class="field" id="f-contact"><label for="i-contact">聯絡人</label><input id="i-contact" autocomplete="name" maxlength="30"><span class="err">請填寫聯絡人</span></div>
-          <div class="field" id="f-phone"><label for="i-phone">手機</label><input id="i-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"><span class="err">請填寫可聯絡的手機號碼</span></div>
+          <div class="field" id="f-pharmacy"><label for="i-pharmacy">藥局名稱</label><input id="i-pharmacy" autocomplete="organization" placeholder="請填藥局全名，例：○○藥局" maxlength="60"><span class="err">請填寫藥局名稱</span><span class="help" id="m-pharmacy" role="status" hidden></span></div>
+          <div class="field" id="f-contact"><label for="i-contact">聯絡人</label><input id="i-contact" autocomplete="name" maxlength="30"><span class="err">請填寫聯絡人</span><span class="help" id="m-contact" role="status" hidden></span></div>
+          <div class="field" id="f-phone"><label for="i-phone">手機</label><input id="i-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"><span class="err">請填寫可聯絡的手機號碼</span><span class="help" id="m-phone" role="status" hidden></span></div>
           <div class="field" id="f-line">
             <label for="i-line">LINE 暱稱（選填）</label>
             <input id="i-line" autocomplete="off" autocapitalize="off" placeholder="例：陳藥師🌿" aria-describedby="help-line err-line">
@@ -490,8 +547,8 @@ details.rule[open] summary{text-decoration:none}
         <div class="sendbox">
           <section class="confirm">
             <h3>訂單確認方式</h3>
-            <p>送出後會透過 LINE（或您留的 Email）通知報價，確認後才安排出貨。</p>
-            <details class="rule"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p></details>
+            <p id="orderFlow">送出後我會用 LINE 或 Email 跟您確認報價。</p>
+            <details class="rule" id="guestShip"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p></details>
             <p class="fine">付款方式請跟我洽詢。資料僅用於核對藥局、聯絡與寄送。</p>
           </section>
           <div class="alert" id="fail" role="alert" hidden>
@@ -508,6 +565,9 @@ details.rule[open] summary{text-decoration:none}
             <button class="main" id="similarSend" type="button" aria-describedby="similarText">確定再送一張</button>
             <button class="sub" id="similarSkip" type="button" aria-describedby="similarText">不用了</button>
           </div>
+          <p class="tipbox" id="cartQuoteNote" role="status" hidden></p>
+          <p class="alert" id="profileBlock" role="alert" hidden></p>
+          <button class="sub" id="cartQuoteRetry" type="button" hidden>再查一次金額</button>
           <button class="main" id="submitBtn" type="submit">送出訂單</button>
           <p class="help" id="submitWhy" style="text-align:center" hidden>清單還沒有商品，無法送出</p>
         </div>
@@ -524,8 +584,9 @@ details.rule[open] summary{text-decoration:none}
         <h2 style="margin:0">已收到訂單</h2>
         <p class="help" style="margin:0">這次的訂購清單和藥膳試算已經清空，下次要訂請重新選。</p>
         <div><div class="help">訂單編號</div><div class="ono" id="ono"></div><button class="txtbtn" type="button" id="copyNo">複製單號</button><div class="note" id="doneNote" role="status"></div></div>
+        <p class="help done-summary" id="doneSummary" role="status" hidden></p>
         <a class="main" id="lineBtn" target="_blank" rel="noopener">傳 LINE 給嘉榮</a>
-        <p style="margin:0;text-align:left">請將訂單編號傳給嘉榮。收到 LINE 報價通知後，請開啟連結確認訂單，確認後才會安排出貨。</p>
+        <p id="doneNext" class="help" style="text-align:left"></p>
       </section>
       <button class="sub" type="button" id="again" style="margin-top:-4px">返回選購</button>
     </div>
@@ -536,7 +597,7 @@ details.rule[open] summary{text-decoration:none}
     <div class="pad stack" style="padding-top:24px">
       <section class="card" id="qGate">
         <h2>查看訂單報價</h2>
-        <p style="margin:0 0 12px">請輸入下單時填寫的手機末 3 碼。</p>
+        <p style="margin:0 0 12px">登入可看自己的報價；也可以用手機末 3 碼查進度。</p>
         <div class="field" id="f-last3" style="margin-top:0"><label for="i-last3">手機末 3 碼</label><input id="i-last3" type="tel" inputmode="numeric" maxlength="3" autocomplete="off"><span class="err">請輸入 3 個數字</span></div>
         <button class="main" id="qOpen" type="button" style="margin-top:12px">查看報價</button>
         <div class="alert" id="qGateFail" role="alert" style="margin-top:12px" hidden></div>
@@ -601,7 +662,9 @@ const SHOP_NAME = '永聖中藥房';
 const IMG_DIR = 'images/';
 const STORE_KEY = 'pharmacyOrderV3';       /* 購物車與收件資料 */
 const LAST_KEY = 'pharmacyLastOrderV3';    /* 最近一張訂單（用來「記住這台裝置」） */
-const CATALOG_KEY = 'pharmacyCatalogV6';   /* r5 品項快取含接單製作標記 */
+const CATALOG_KEY = 'pharmacyCatalogV6';   /* 沿用舊快取，但讀寫前都過濾成公開目錄 */
+const SESSION_KEY = 'pharmacySessionR7';
+const LOGIN_ONLY_CODES = new Set(['X08']);
 
 /* ================= 品項（不含任何金額、份量或配比） =================
    這份清單是「內建備份」。設定了 APPS_SCRIPT_URL 之後，頁面會改用試算表「品項」分頁的內容，
@@ -613,7 +676,7 @@ const CATALOG_KEY = 'pharmacyCatalogV6';   /* r5 品項快取含接單製作標�
 /* r7：minLiang 最小訂購單位（數字，單位：兩；不是金額）。來自品項表的「最小訂購單位」欄，沒填的品項沒有這個欄位
    （目前只有草果 H83 填 4；丁香 H49 沒有下限，二兩照常可以單買）。
    這份內建備份＝後端「?action=items&v=4」回應裡的 items 陣列；要更新時把那個陣列整段貼過來即可。 */
-let ITEMS = [
+const FALLBACK_ITEMS = [
  {"cat":"御膳方藥膳包","code":"G01","name":"絳雪四物方","specs":["1 包"],"unit":"包","note":"四物・125 g","ing":"當歸、芍藥、熟地、川芎、剪天水黨蔘、炙甘草、晉耆、枸杞、黑棗、玉竹、肉桂碎、桂枝"},
  {"cat":"御膳方藥膳包","code":"G02","name":"八珍太極引","specs":["1 包"],"unit":"包","note":"八珍・145 g","ing":"當歸、芍藥、熟地、川芎、剪天水黨蔘、炒白朮、捲茯苓、炙甘草、晉耆、枸杞、黑棗、玉竹、肉桂碎、桂枝"},
  {"cat":"御膳方藥膳包","code":"G03","name":"十全天光燉","specs":["1 包"],"unit":"包","note":"十全・155 g","ing":"當歸、芍藥、熟地、川芎、剪天水黨蔘、西洋參片、炒白朮、捲茯苓、炙甘草、晉耆、枸杞、黑棗、玉竹、肉桂片、肉桂碎、桂枝"},
@@ -648,14 +711,6 @@ let ITEMS = [
  {"cat":"拾貳盞茶飲","code":"T10","name":"拾貳盞｜牛","specs":["1 盒"],"unit":"盒","note":"冬之一・牛蒡 × 紅景天 × 黃耆・每盒 10 入"},
  {"cat":"拾貳盞茶飲","code":"T11","name":"拾貳盞｜驚","specs":["1 盒"],"unit":"盒","note":"冬之二・黃精 × 刺五加 × 肉桂・每盒 10 入"},
  {"cat":"拾貳盞茶飲","code":"T12","name":"拾貳盞｜黑","specs":["1 盒"],"unit":"盒","note":"冬之三・黑豆 × 杜仲葉 × 白首烏・每盒 10 入"},
- {"cat":"水藥即飲包","code":"D01","name":"男轉骨","specs":["1 包"],"unit":"包","note":"180–200 cc／包・請先諮詢藥師・需持續服用 3–4 個月"},
- {"cat":"水藥即飲包","code":"D02","name":"女轉骨","specs":["1 包"],"unit":"包","note":"180–200 cc／包・請先諮詢藥師・需持續服用 3–4 個月"},
- {"cat":"水藥即飲包","code":"D03","name":"地蜈蚣退火飲","specs":["1 包"],"unit":"包","note":"180–200 cc／包・請先諮詢藥師"},
- {"cat":"水藥即飲包","code":"D04","name":"加味四物美顏飲","specs":["1 包"],"unit":"包","note":"180–200 cc／包"},
- {"cat":"水藥即飲包","code":"D05","name":"黑美人四物美顏飲","specs":["1 包"],"unit":"包","note":"180–200 cc／包"},
- {"cat":"水藥即飲包","code":"D06","name":"八珍美顏飲","specs":["1 包"],"unit":"包","note":"180–200 cc／包"},
- {"cat":"水藥即飲包","code":"D07","name":"青草茶","specs":["1 包"],"unit":"包","note":"180–200 cc／包"},
- {"cat":"水藥即飲包","code":"D08","name":"桂花洛神花茶","specs":["1 包"],"unit":"包","note":"180–200 cc／包"},
  {"cat":"單包裝藥材","code":"S01","name":"珍珠粉","specs":["1 罐"],"unit":"罐","note":"每罐 90 g・超微米食品級"},
  {"cat":"單包裝藥材","code":"S02","name":"當歸","specs":["1 包"],"unit":"包","note":"45 g"},
  {"cat":"單包裝藥材","code":"S03","name":"晉耆","specs":["1 包"],"unit":"包","note":"65 g"},
@@ -689,9 +744,8 @@ let ITEMS = [
  {"cat":"足浴・外用","code":"X03","name":"火｜丹火·夏煦","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・濃郁草本 × 溫暖辛香・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"暖暖宮 足浴包 泡腳 泡足 五行草本泡足","ing":"益母草、雞血藤、丹參、紅花、乾薑、當歸尾"},
  {"cat":"足浴・外用","code":"X04","name":"金｜白金·秋清","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・清爽氣息 × 純淨草本・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"臭腳燒 足浴包 泡腳 泡足 五行草本泡足","ing":"明礬、葛根、艾葉、黃柏、青鹽、苦參、蛇床子、白鮮皮、五倍子"},
  {"cat":"足浴・外用","code":"X05","name":"土｜黃土·長夏","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・柑橘辛香 × 沉穩草本・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"水水消 足浴包 泡腳 泡足 五行草本泡足","ing":"艾葉、桂枝、陳皮、花椒、乾薑、黃耆"},
- {"cat":"足浴・外用","code":"X06","name":"蚊香包","specs":["1 包"],"unit":"包","note":"35 g・香茅、薄荷、丁香等","also":["蚊香包材料"]},
+ {"cat":"足浴・外用","code":"X06","name":"蚊香包","specs":["1 包"],"unit":"包","note":"35 g・香茅、薄荷、丁香等"},
  {"cat":"足浴・外用","code":"X07","name":"白澤淨身包","specs":["1 包"],"unit":"包","note":"艾草、香茅、芙蓉葉、菖蒲、柳枝癀、月桃根、檀香"},
- {"cat":"足浴・外用","code":"X08","name":"蚊香料（外用）","specs":["1斤"],"unit":"斤","note":"外用，不可內服","alias":"蚊香 驅蚊 防蚊 香包","also":["蚊香包材料"],"ing":"丁香、艾葉、白芷、石菖蒲、薄荷、藿香、紫蘇、金銀花、陳皮、肉桂、香茅"},
  {"cat":"四物類","code":"H01","name":"精選級當歸片","specs":["半斤","1斤"],"unit":"斤","note":"2 指歸"},
  {"cat":"四物類","code":"H02","name":"當歸尾","specs":["半斤","1斤"],"unit":"斤"},
  {"cat":"四物類","code":"H03","name":"特級炒白芍","specs":["半斤","1斤"],"unit":"斤"},
@@ -745,31 +799,23 @@ let ITEMS = [
  {"cat":"辛香料","code":"H84","name":"黑胡椒粒","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"胡椒・花椒"},
  {"cat":"辛香料","code":"H85","name":"青花椒","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"胡椒・花椒"},
  {"cat":"辛香料","code":"H18","name":"肉桂片","specs":["四兩","半斤"],"unit":"斤","sub":"桂類"},
- {"cat":"辛香料","code":"H60","name":"肉桂碎","specs":["四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料"],"sub":"桂類"},
+ {"cat":"辛香料","code":"H60","name":"肉桂碎","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"桂類"},
  {"cat":"辛香料","code":"H73","name":"肉桂棒","specs":["四兩","半斤","1斤"],"unit":"斤","also":["熱紅酒包"],"sub":"桂類"},
  {"cat":"辛香料","code":"H20","name":"桂枝","specs":["1斤"],"unit":"斤","sub":"桂類"},
  {"cat":"辛香料","code":"H21","name":"桂蒂","specs":["1斤"],"unit":"斤","sub":"桂類"},
  {"cat":"辛香料","code":"H44","name":"八角茴香","specs":["四兩","半斤","1斤"],"unit":"斤","also":["熱紅酒包"],"sub":"八角・茴香・丁香"},
  {"cat":"辛香料","code":"H45","name":"小茴香","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"八角・茴香・丁香"},
- {"cat":"辛香料","code":"H49","name":"丁香","specs":["二兩","四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料","熱紅酒包"],"sub":"八角・茴香・丁香"},
+ {"cat":"辛香料","code":"H49","name":"丁香","specs":["二兩","四兩","半斤","1斤"],"unit":"斤","also":["熱紅酒包"],"sub":"八角・茴香・丁香"},
  {"cat":"辛香料","code":"H62","name":"肉豆蔻","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H63","name":"白荳蔻","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H46","name":"三柰","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H61","name":"乾薑","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"荳蔻・薑類"},
  {"cat":"辛香料","code":"H83","name":"草果","specs":["四兩","半斤","1斤"],"unit":"斤","minLiang":4,"alias":"草菓","sub":"荳蔻・薑類"},
- {"cat":"辛香料","code":"H48","name":"四製陳皮","specs":["四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料"],"sub":"皮・葉・根"},
+ {"cat":"辛香料","code":"H48","name":"四製陳皮","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"皮・葉・根"},
  {"cat":"辛香料","code":"H77","name":"月桂葉","specs":["四兩","半斤","1斤"],"unit":"斤","also":["熱紅酒包"],"sub":"皮・葉・根"},
- {"cat":"辛香料","code":"H47","name":"白芷","specs":["四兩","半斤","1斤"],"unit":"斤","also":["蚊香包材料"],"sub":"皮・葉・根"},
- {"cat":"蚊香包材料","code":"H69","name":"艾葉","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H82","name":"石菖蒲","specs":["1斤"],"unit":"斤","alias":"菖蒲"},
- {"cat":"蚊香包材料","code":"H65","name":"薄荷","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H66","name":"藿香","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H64","name":"紫蘇","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H68","name":"金銀花","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H67","name":"香茅","specs":["1斤"],"unit":"斤"},
- {"cat":"蚊香包材料","code":"H70","name":"薰衣草","specs":["1斤"],"unit":"斤","note":"蚊香包選配（有人會加）"},
+ {"cat":"辛香料","code":"H47","name":"白芷","specs":["四兩","半斤","1斤"],"unit":"斤","sub":"皮・葉・根"},
  {"cat":"熱紅酒包","code":"H71","name":"玫瑰花","specs":["1斤"],"unit":"斤"},
- {"cat":"熱紅酒包","code":"H72","name":"迷迭香","specs":["1斤"],"unit":"斤","also":["蚊香包材料"]},
+ {"cat":"熱紅酒包","code":"H72","name":"迷迭香","specs":["1斤"],"unit":"斤"},
  {"cat":"熱紅酒包","code":"H81","name":"薄荷全葉","specs":["1斤"],"unit":"斤","note":"全葉，與「薄荷」是不同品項"},
  {"cat":"果茶類","code":"H74","name":"洛神花","specs":["1斤"],"unit":"斤","also":["熱紅酒包"]},
  {"cat":"果茶類","code":"H75","name":"山楂","specs":["1斤"],"unit":"斤","also":["熱紅酒包"]},
@@ -777,27 +823,11 @@ let ITEMS = [
  {"cat":"果茶類","code":"H78","name":"蘋果片","specs":["四兩","1斤"],"unit":"斤"},
  {"cat":"果茶類","code":"H79","name":"柳橙片","specs":["四兩","半斤","1斤"],"unit":"斤","also":["熱紅酒包"]},
  {"cat":"果茶類","code":"H80","name":"黃金龍眼乾","specs":["1 盒"],"unit":"盒","note":"約 280 g"},
- {"cat":"半成品","code":"P01","name":"洛神花茶（半成品）","specs":["1斤"],"unit":"斤","note":"混和好打成碎片劑"},
- {"cat":"半成品","code":"P02","name":"小心肝茶（半成品）","specs":["1斤"],"unit":"斤","note":"混和好打成碎片劑"},
- {"cat":"半成品","code":"P03","name":"黑豆茶（半成品）","specs":["1斤"],"unit":"斤","note":"混和好打成碎片劑"},
- {"cat":"半成品","code":"P04","name":"菊花晴明茶（半成品）","specs":["1斤"],"unit":"斤","note":"混和好打成碎片劑"},
- {"cat":"包材","code":"B01","name":"小布袋","specs":["1 單位"],"unit":"單位","note":"1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B02","name":"中布袋","specs":["1 單位"],"unit":"單位","note":"1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B03","name":"特大布袋","specs":["1 單位"],"unit":"單位","note":"1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B04","name":"加大布袋","specs":["1 單位"],"unit":"單位","note":"1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B05","name":"大布袋","specs":["1 單位"],"unit":"單位","note":"13.5 × 10.5 cm・1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B06","name":"特加大布袋","specs":["1 單位"],"unit":"單位","note":"21.5 × 16.5 cm・1 單位＝100 個・不零散賣，只以束（1 單位）販售","also":["蚊香包材料"]},
- {"cat":"包材","code":"B07","name":"6兩黃牛皮立袋","specs":["1 單位"],"unit":"單位","note":"15 × 23 cm・1 單位＝10 個"},
- {"cat":"包材","code":"B08","name":"6兩白牛皮立袋","specs":["1 單位"],"unit":"單位","note":"15 × 23 cm・1 單位＝10 個"},
- {"cat":"包材","code":"B09","name":"4兩黃牛皮立袋","specs":["1 單位"],"unit":"單位","note":"12 × 21 cm・1 單位＝10 個"},
- {"cat":"包材","code":"B10","name":"4兩白牛皮立袋","specs":["1 單位"],"unit":"單位","note":"12 × 21 cm・1 單位＝10 個"},
- {"cat":"客製化","code":"J01","name":"客製化藥酒","specs":[],"unit":"","note":"洽詢嘉榮藥師","alias":"藥酒","ask":true,"pending":true},
- {"cat":"客製化","code":"J02","name":"客製化補藥酒","specs":[],"unit":"","note":"洽詢嘉榮藥師","alias":"藥酒 補酒","ask":true,"pending":true},
- {"cat":"客製化","code":"J03","name":"客製化熱紅酒包","specs":[],"unit":"","note":"洽詢嘉榮藥師","alias":"熱紅酒","ask":true,"pending":true},
  {"cat":"熱紅酒包","code":"R01","name":"洛神紅酒包","specs":[],"unit":"包","note":"","alias":"","ing":"甘草、肉桂棒、洛神、山楂、月桂葉、八角、丁香、柳橙片","ask":true,"pending":true,"mto":true},
  {"cat":"熱紅酒包","code":"R02","name":"經典熱紅酒","specs":[],"unit":"包","note":"","alias":"","ing":"月桂葉、肉桂棒、八角、丁香、柳橙片","ask":true,"pending":true,"mto":true},
  {"cat":"熱紅酒包","code":"R03","name":"無花果熱紅酒包","specs":[],"unit":"包","note":"","alias":"","ing":"月桂葉、肉桂棒、八角、丁香、柳橙片、無花果片","ask":true,"pending":true,"mto":true}
 ];
+let ITEMS = [];
 
 /* 搜尋別名：品名含左邊的字，就也能用右邊的字搜到 */
 const ALIASES = [['晉耆','黃耆 北耆 黃芪'],['淮山','山藥 懷山'],['蔘鬚','人參鬚 參鬚 人蔘鬚'],['人參鬚','蔘鬚 參鬚'],['黨蔘','黨參'],['西洋參','花旗參 粉光參'],['東洋參','人參 高麗參'],['紅參','人參 紅蔘'],['野山參','人參 山參'],['枸杞','枸杞子 杞子'],['薏仁','薏苡仁 薏米'],['生地','生地黃 地黃'],['熟地','熟地黃 地黃'],['何首烏','首烏'],['麥冬','麥門冬'],['天冬','天門冬'],['三柰','山奈 沙薑 山柰'],['八角','大茴香 八角茴香'],['牛乳埔','牛奶埔 牛乳房'],['狗尾草','通天草'],['黃金蟲草','蟲草花 蟲草'],['沙參','北沙參'],['紅棗','大棗'],['黑棗','烏棗'],['白芍','芍藥'],['白朮','白术'],['芡實','芡米'],['蓮子','蓮實'],['陳皮','橘皮'],['肉桂','桂皮'],['丁香','公丁香'],['花椒','川椒'],['玉竹','葳蕤'],['仙楂','山楂'],['布袋','滷包袋 棉布袋 煎藥袋'],['立袋','夾鏈袋 牛皮紙袋 包裝袋'],['月桂葉','香葉']];
@@ -808,17 +838,19 @@ const LIANG = {'二兩':2,'四兩':4,'半斤':8,'1斤':16};
 const normSpec = function(s){ s = String(s); return s === '一斤' || s === '1 斤' || s === '１斤' ? JIN : s; };
 /* 全部分類彈窗的三個分組（只是畫面上的導覽分組；分類名稱、品項資料都照試算表）。沒列在這裡的新分類會排在最後一組 */
 const CAT_GROUPS = [
-  ['現成商品', ['御膳方藥膳包','拾貳盞茶飲','水藥即飲包','單包裝藥材','零嘴','足浴・外用']],
+  ['現成商品', ['御膳方藥膳包','拾貳盞茶飲','單包裝藥材','零嘴','足浴・外用']],
   ['散裝中藥材', ['四物類','參類','補氣類','棗・枸杞','滋補藥材','四神食材']],
-  ['香料與其他材料', ['辛香料','蚊香包材料','熱紅酒包','果茶類','半成品','包材','客製化']]
+  ['香料與其他材料', ['辛香料','熱紅酒包','果茶類']]
 ];
+const PUBLIC_CATS = new Set(CAT_GROUPS.flatMap(function(group){ return group[1]; }));
 /* r7：品牌 logo 與分類圖示（都只是裝飾）。檔案放在 images/ 與 images/cat/。
-   CAT_ICON：分類名稱 → 圖示檔名（images/cat/檔名.png）。試算表新增的分類若沒列在這裡，就不顯示圖示，其他照常。 */
+   CAT_ICON：分類名稱 → 圖示檔名（images/cat/檔名.png）。會員目錄新分類使用通用圓點。 */
 const LOGO_YS = IMG_DIR + 'logo-yongsheng.png', LOGO_12 = IMG_DIR + 'logo-12zhan.png', TEA_CAT = '拾貳盞茶飲';
-const CAT_ICON = {'御膳方藥膳包':'c01','拾貳盞茶飲':'c02','水藥即飲包':'c03','單包裝藥材':'c04','零嘴':'c05','足浴・外用':'c06','四物類':'c07','參類':'c08','補氣類':'c09','棗・枸杞':'c10',
-  '滋補藥材':'c11','四神食材':'c12','辛香料':'c13','蚊香包材料':'c14','熱紅酒包':'c15','果茶類':'c16','半成品':'c17','包材':'c18','客製化':'c19'};
-function catIcon(c, px){                                     /* px：分類鈕 20、分類清單 24、區塊標題 28。沒對到就回傳空字串 */
-  return Object.prototype.hasOwnProperty.call(CAT_ICON, c) ? '<img class="ci" src="' + IMG_DIR + 'cat/' + CAT_ICON[c] + '.png" alt="" width="' + px + '" height="' + px + '" loading="lazy">' : '';
+const CAT_ICON = {'御膳方藥膳包':'c01','拾貳盞茶飲':'c02','單包裝藥材':'c04','零嘴':'c05','足浴・外用':'c06','四物類':'c07','參類':'c08','補氣類':'c09','棗・枸杞':'c10',
+  '滋補藥材':'c11','四神食材':'c12','辛香料':'c13','熱紅酒包':'c15','果茶類':'c16'};
+function catIcon(c, px){
+  if(Object.prototype.hasOwnProperty.call(CAT_ICON, c)) return '<img class="ci" src="' + IMG_DIR + 'cat/' + CAT_ICON[c] + '.png" alt="" width="' + px + '" height="' + px + '" loading="lazy">';
+  return c === '全部' ? '' : '<span class="ci" aria-hidden="true">●</span>';
 }
 const MAX_JIN = 10, MAX_QTY = 999;
 const SEND_TIMEOUT = 40000, SEND_TRIES = 2;   /* 送單：每次最多等 40 秒；沒有收到後端回答時自動再送一次（同一個識別碼，後端不會重複建單） */
@@ -836,6 +868,13 @@ function validCatalog(list){
     return x && /^[A-Z]\d{2,3}$/.test(x.code) && typeof x.name === 'string' && x.name && typeof x.cat === 'string' && Array.isArray(x.specs);
   });
 }
+function publicCatalog(list){
+  return list.filter(function(x){ return PUBLIC_CATS.has(x.cat) && !LOGIN_ONLY_CODES.has(x.code); }).map(function(x){
+    const {cat, code, name, specs, unit, note, alias, off, ask, pending, mto, sub, ing, minLiang} = x;
+    const also = (Array.isArray(x.also) ? x.also : x.cat2 ? [x.cat2] : []).filter(function(c){ return PUBLIC_CATS.has(c); });
+    return {cat, code, name, specs, unit, note, alias, off, ask, pending, mto, sub, ing, minLiang, also};
+  });
+}
 function setItems(list){
   ITEMS = list.map(function(x){
     const raw = {};                                          /* 後端還在用舊寫法時：送單要照它的寫法送回去（新寫法 → 它的寫法） */
@@ -847,7 +886,14 @@ function setItems(list){
     if(min) specs = specs.filter(function(s){ return !LIANG[s] || LIANG[s] * (s === JIN ? MAX_JIN : 1) >= min; });
     /* 也屬於：新版後端給 also（陣列）；舊版後端或舊快取只有 cat2（一個） */
     const also = (Array.isArray(x.also) ? x.also : x.cat2 ? [x.cat2] : []).map(String).filter(function(c, i, a){ return c && c !== String(x.cat) && a.indexOf(c) === i; });
-    return {cat:String(x.cat), code:String(x.code), name:String(x.name), specs:specs, raw:raw, unit:String(x.unit || ''), note:String(x.note || ''), alias:String(x.alias || ''), off:!!x.off, ask:!!x.ask, pending:!!x.pending, mto:x.mto === true,
+    const prices = {};
+    if(x.prices && typeof x.prices === 'object'){
+      Object.keys(x.prices).forEach(function(key){
+        const s = normSpec(key), amount = x.prices[key];
+        if(specs.includes(s) && isMoney(amount)) prices[s] = amount;
+      });
+    }
+    return {prices:prices, cat:String(x.cat), code:String(x.code), name:String(x.name), specs:specs, raw:raw, unit:String(x.unit || ''), note:String(x.note || ''), alias:String(x.alias || ''), off:!!x.off, ask:!!x.ask, pending:!!x.pending, mto:x.mto === true,
       also:also, sub:String(x.sub || ''), ing:String(x.ing || ''), minLiang:min};
   });
   CATS.length = 0; Object.keys(BY).forEach(function(k){ delete BY[k]; });
@@ -908,31 +954,54 @@ function pruneCart(){                                        /* 品項清單更�
     if(!it || it.off || !specOK(it, c.s) || !minOK(it, c.s, c.n)){ delete cart[code]; resetContactReminder(); dropped = true; }
   });
   if(dropped) showSimilar(false);                            /* 清單被背景更新改過：先前那則「相同單」提示作廢 */
+  return dropped;
 }
-(function(){
-  let cached = null;
-  try{ cached = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null'); }catch(e){}
-  setItems(APPS_SCRIPT_URL && validCatalog(cached) ? cached : ITEMS);
-})();
-async function refreshCatalog(){                             /* 背景向試算表要最新品項；失敗就繼續用現有的 */
-  if(!APPS_SCRIPT_URL) return;
+let cachedCatalog = FALLBACK_ITEMS, catalogSeq = 0, memberCatalog = false;
+function loadCatalog(){
   try{
-    const res = await fetch(APPS_SCRIPT_URL + (APPS_SCRIPT_URL.indexOf('?') < 0 ? '?' : '&') + 'action=items&v=4', {redirect:'follow'});   /* v=4：要新格式（also、1斤） */
-    const data = await res.json();
-    if(!data || !data.ok || !validCatalog(data.items)) return;
-    const fresh = JSON.stringify(data.items);
-    let old = ''; try{ old = localStorage.getItem(CATALOG_KEY) || ''; }catch(e){}
-    const lead = typeof data.mtoLead === 'string' && data.mtoLead.trim() || '交期於聯絡時確認';
-    if(fresh === old && lead === mtoLead) return;
-    mtoLead = lead;
-    try{ localStorage.setItem(CATALOG_KEY, fresh); }catch(e){}
-    setItems(data.items); pruneCart(); save();
-    if(CATS.indexOf(curCat) < 0) curCat = '全部';
-    renderCats();
-    if(!$('v-list').hidden){ renderList(); renderBar(); }
-    if(!$('v-cart').hidden) renderLines();
-    if(detailCode){ if(BY[detailCode]) renderDetail(); else ovClose(); }
+    const cached = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null');
+    if(APPS_SCRIPT_URL && validCatalog(cached)){
+      const clean = publicCatalog(cached);
+      if(clean.length) cachedCatalog = clean;
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(cachedCatalog));
+    }
   }catch(e){}
+  setItems(cachedCatalog);
+}
+function useCatalog(list, returningToGuest){
+  setItems(list);
+  const merged = !!heldCart && !returningToGuest && mergeHeld();   /* r12b/r12c：還原登入期間擱著的原始清單項目，會員品項表到了再照規則（規格、最小訂購量）重新判定 */
+  if(returningToGuest && Object.keys(cart).some(function(code){ return !BY[code]; })) noteMemberItemsDropped();
+  const pruned = pruneCart();
+  if((pruned || merged) && !staleCartCheck()) save();       /* r12c：擱置品項判定完，畫面與存檔一致（被淘汰的也從存檔拿掉） */
+  if(CATS.indexOf(curCat) < 0) curCat = '全部';
+  renderCats();
+  if(curView === 'list'){ renderList(); renderBar(); }
+  if(curView === 'cart') renderLines();
+  if(detailCode){ if(BY[detailCode]) renderDetail(); else ovClose(); }
+}
+async function refreshCatalog(){
+  if(!APPS_SCRIPT_URL) return false;
+  const seq = ++catalogSeq, token = sessionToken;
+  let data;
+  try{
+    if(token) data = await api({action:'items', token:token, v:4}, token);
+    else{
+      const res = await fetch(APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + 'action=items&v=4', {redirect:'follow'});
+      data = await res.json();
+    }
+  }catch(e){ return false; }
+  if(seq !== catalogSeq || token !== sessionToken || !data || !data.ok || !validCatalog(data.items)) return false;
+  if(typeof data.mtoLead === 'string' && data.mtoLead.trim()) mtoLead = data.mtoLead.trim();
+  if(token) memberCatalog = true;
+  else{
+    const clean = publicCatalog(data.items);
+    if(!clean.length) return false;
+    cachedCatalog = clean;
+    try{ localStorage.setItem(CATALOG_KEY, JSON.stringify(cachedCatalog)); }catch(e){}
+  }
+  useCatalog(token ? data.items : cachedCatalog);
+  return true;
 }
 
 /* ================= 狀態 ================= */
@@ -943,26 +1012,82 @@ const $ = function(id){ return document.getElementById(id); };
 const esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
 const FIELDS = ['pharmacy','contact','phone','line','email','address','method','dinfo','memo'];
 
-function load(){
+function load(includeCart){
+  let missingItem = false;
   try{
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    const raw = storeRaw(); storeSeen = raw;                 /* r12e：記住本頁最後讀到的存檔 */
+    const s = JSON.parse(raw || '{}');
+    if(!includeCart){
+      restoreGuestFields(s.form);
+      return;
+    }
     Object.keys(s.cart || {}).forEach(function(code){
-      const it = BY[code], c = s.cart[code], sp = c ? normSpec(c.s) : '';   /* 暫存清單裡的「一斤」當成「1斤」 */
-      const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
-      const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
-      if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
-      else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
+      if(!BY[code]) missingItem = true;
+      if(restoringSession && s.cart[code]){ heldCart = heldCart || {}; heldCart[code] = s.cart[code]; }   /* r12c：還原登入還沒確認，每一筆原始清單項目都先擱著（代碼在、但規格或最小量可能和會員表不同），確認後用會員表重判 */
+      restoreLine(code, s.cart[code]);
     });
-    FIELDS.forEach(function(k){ if(s.form && s.form[k]) $('i-' + k).value = s.form[k]; });
-    if(s.form && s.form.delivery === '其他') $('d-other').checked = true;
     clientId = s.clientId || '';
   }catch(e){}
+  return missingItem;
+}
+function restoreLine(code, c){                               /* 暫存清單的一筆放回清單（規則同 r7：規格、數量、最小訂購單位） */
+  const it = BY[code], sp = c ? normSpec(c.s) : '';          /* 暫存清單裡的「一斤」當成「1斤」 */
+  const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
+  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
+  if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
+  else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
+}
+let storeSeen = null;                                        /* r12e：本頁最後讀到或寫入的暫存清單字串（寫回前比對，有沒有被別頁更新過） */
+function storeRaw(){ return localStorage.getItem(STORE_KEY); }
+function storeStale(){ try{ return storeRaw() !== storeSeen; }catch(e){ return false; } }
+function adoptStore(){                                       /* r12e：改用共用存檔裡最新的清單與單號識別，不寫回；畫面上的表單欄位不動 */
+  Object.keys(cart).forEach(function(k){ delete cart[k]; });
+  heldCart = null; heldShown = {};
+  load(true); pruneCart();
+  if(curView === 'list'){ renderList(); renderBar(); }
+  if(curView === 'cart') renderLines();
+}
+let heldCart = null, heldShown = {};                         /* r12c：重新整理還原登入時，暫存清單的原始項目：代碼 → 原本的 {s, n}；heldShown：還原當下畫面上那一筆的樣子（用來認出使用者明確的增刪改） */
+function snapHeld(){
+  heldShown = {};
+  if(heldCart) Object.keys(heldCart).forEach(function(code){ heldShown[code] = JSON.stringify(cart[code] || null); });
+}
+function syncHeld(){                                         /* 使用者在確認期間動過的品項：以使用者的操作為準，不再用原始項目覆蓋 */
+  if(!heldCart) return;
+  Object.keys(heldCart).forEach(function(code){ if(JSON.stringify(cart[code] || null) !== heldShown[code]) delete heldCart[code]; });
+  if(!Object.keys(heldCart).length) heldCart = null;
+}
+function mergeHeld(){                                        /* 會員品項表到了：沒被動過的原始項目用最新品項表重判；回傳有沒有擱置品項（有就要重存） */
+  syncHeld();
+  const held = heldCart; heldCart = null; heldShown = {};
+  if(!held) return false;
+  Object.keys(held).forEach(function(code){
+    delete cart[code]; delete minDropped[code];
+    restoreLine(code, held[code]);
+  });
+  return true;
+}
+function heldOnlyMissing(){                                  /* 還原失敗：只有目前品項表找不到的擱置品項算「拿掉」 */
+  return !!heldCart && Object.keys(heldCart).some(function(code){ return !BY[code]; });
+}
+function dropHeld(){                                         /* 還原失敗／作廢：擱著的品項確定不放回；回傳有沒有因此拿掉目前品項表沒有的品項 */
+  syncHeld();
+  const had = heldOnlyMissing();
+  heldCart = null; heldShown = {};
+  return had;
 }
 function save(){
   try{
     const form = {delivery: $('d-other').checked ? '其他' : '郵局'};
     FIELDS.forEach(function(k){ form[k] = $('i-' + k).value; });
-    localStorage.setItem(STORE_KEY, JSON.stringify({cart:cart, form:form, clientId:clientId}));
+    if(sessionToken){
+      const previous = JSON.parse(localStorage.getItem(STORE_KEY) || '{}').form || {};
+      Object.values(PROFILE_FIELDS).forEach(function(k){ form[k] = previous[k] || ''; });
+    }
+    syncHeld();
+    const keep = heldCart ? Object.assign({}, cart, heldCart) : cart;   /* 還原登入確認前，沒被動過的擱置品項照原始內容留在暫存清單 */
+    const out = JSON.stringify({cart:keep, form:form, clientId:clientId});
+    localStorage.setItem(STORE_KEY, out); storeSeen = out;
   }catch(e){}
 }
 function newId(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); }
@@ -1082,15 +1207,16 @@ function buyHTML(it, inDetail){                              /* 選購操作：�
 }
 function itemHTML(it, mode, showCat){
   const on = cart[it.code] ? ' on' : '', meta = metaText(it, showCat);
+  const prices = productPrices(it);
   const ask = it.mto ? '<div class="meta">' + inquiryHTML(it) + '</div>' : it.askOnly ? '<div class="meta">想要的做法、材料請寫在備註。</div>' : '';
   if(mode === 'card'){
     return '<article class="pcard' + on + (it.choice ? ' wide' : '') + '" data-code="' + it.code + '" data-mode="card">' + photo(it) + '<div class="body">' + nameBtn(it) +
-      (meta ? '<div class="meta' + (it.choice ? '' : ' c3') + '">' + esc(meta) + '</div>' : '') + warnHTML(it) + ask + '</div>' + buyHTML(it) + '</article>';
+      (meta ? '<div class="meta' + (it.choice ? '' : ' c3') + '">' + esc(meta) + '</div>' : '') + warnHTML(it) + ask + prices + '</div>' + buyHTML(it) + '</article>';
   }
   /* 橫式清單：數量鈕在右邊時文字欄很窄，說明太長就整行放到下面，免得被截掉 */
   const below = !it.off && !it.weight && !it.choice && textUnits(meta) > 14;
   const m = meta ? '<div class="meta' + (it.choice ? '' : ' c2') + '">' + esc(meta) + '</div>' : '';
-  return '<div class="row' + on + '" data-code="' + it.code + '" data-mode="row"' + (showCat ? ' data-cat="1"' : '') + '>' + photo(it) + '<div class="txt">' + nameBtn(it) + (below ? '' : m) + ask + '</div>' +
+  return '<div class="row' + on + '" data-code="' + it.code + '" data-mode="row"' + (showCat ? ' data-cat="1"' : '') + '>' + photo(it) + '<div class="txt">' + nameBtn(it) + (below ? '' : m) + ask + prices + '</div>' +
     buyHTML(it) + (below ? m : '') + warnHTML(it) + '</div>';
 }
 function groupHTML(list, mode, showCat){ return '<div class="' + (mode === 'card' ? 'grid' : 'rows') + '">' + list.map(function(it){ return itemHTML(it, mode, showCat); }).join('') + '</div>'; }
@@ -1144,10 +1270,9 @@ function renderCats(){
   const mk = function(c, px, label, cls){ return '<button type="button" class="cat' + (cls || '') + (c === TEA_CAT ? ' tea' : '') + '" data-cat="' + esc(c) + '" aria-pressed="' + (c === curCat && !kw.trim()) + '">' + catIcon(c, px) + '<span>' + esc(label || c) + '</span></button>'; };
   $('cats').innerHTML = mk('全部', 20) + CATS.map(function(c){ return mk(c, 20); }).join('');   /* 橫列：依目錄動態產生，後端新增的分類會自己出現 */
   /* 全部分類彈窗：「全部品項」＋三個分組。每個分類一定會出現一次；不在分組表裡的新分類排進最後一組 */
-  const known = {}; CAT_GROUPS.forEach(function(g){ g[1].forEach(function(c){ known[c] = true; }); });
   let h = '<div class="catgrid">' + mk('全部', 24, '全部品項', ' all') + '</div>';
   CAT_GROUPS.forEach(function(g, i){
-    const list = CATS.filter(function(c){ return g[1].indexOf(c) >= 0 || (i === CAT_GROUPS.length - 1 && !known[c]); });
+    const list = CATS.filter(function(c){ return g[1].indexOf(c) >= 0 || (i === CAT_GROUPS.length - 1 && !PUBLIC_CATS.has(c)); });
     if(list.length) h += '<section class="cgroup"><h3>' + esc(g[0]) + '</h3><div class="catgrid">' + list.map(function(c){ return mk(c, 24); }).join('') + '</div></section>';
   });
   $('catGrid').innerHTML = h;
@@ -1234,7 +1359,7 @@ function renderDetail(){
   const ing = it.ing.split(/[、,，\n]/).map(function(s){ return s.trim(); }).filter(String);
   if(ing.length) h += '<section class="dsec"><h3>成分</h3><div class="ingbox"><ul class="ing">' + ing.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div><p class="ingnote">只列藥材名稱，排列順序與用量無關。</p></section>';
   if((info.length && !brief) || (it.askOnly && !it.mto)) h += '<section class="dsec"><h3>商品說明</h3>' + (info.length ? '<p>' + esc(info.join('・')) + '</p>' : '') + (it.askOnly && !it.mto ? '<p>想要的做法、材料請寫在備註。</p>' : '') + '</section>';
-  $('detailBody').innerHTML = h + detailBuy(it);
+  $('detailBody').innerHTML = h + detailBuy(it) + productPrices(it);
   syncMore();
 }
 function syncMore(){                                         /* 內容區下面還有沒有東西：有就讓操作欄上緣淡出，提示可以往下捲 */
@@ -1301,33 +1426,355 @@ function renderLines(){
   if(!codes.length){
     $('lines').innerHTML = '<img class="blogo lg-cart" src="' + LOGO_YS + '" alt="" width="110" height="76" loading="lazy"><p class="empty" style="padding:8px 0 16px">清單還沒有商品</p><button class="sub" type="button" data-k="goList">返回選購</button>';
   }else{
-    /* 這一頁不算、也不顯示任何金額；運費等嘉榮鎖定報價時才計算 */
     $('lines').innerHTML = codes.map(function(code){
       const it = BY[code], c = cart[code];
       const atMax = it.weight ? (c.s === JIN && it.multi ? c.n >= MAX_JIN : it.specs.indexOf(c.s) === it.specs.length - 1 && !it.multi) : c.n >= MAX_QTY;
       const what = it.weight ? '份量' : '數量';
       return '<div class="line" data-code="' + code + '"><div class="nm2">' + esc(it.name) + (it.mto ? '<span class="pend">' + inquiryHTML(it) + '</span>' : it.pending ? '<span class="pend">' + PENDING + '</span>' : '') + '</div>' +
-        '<div class="l2"><span class="sq" aria-live="polite">' + esc(lineDesc(it, c)) + '</span><div class="ops"><div class="step on' + (it.weight ? ' two' : '') + '"><button type="button" data-k="dec" aria-label="減少' + what + ' ' + esc(it.name) + '">−</button>' +
+        '<div class="l2"><span class="sq" aria-live="polite">' + esc(lineDesc(it, c)) + (memberCatalog ? '<span class="price-list cart-price" data-quote-price="' + code + '">' + esc(unitPriceText(it, c.s)) + '</span>' : '') + '</span><div class="ops"><div class="step on' + (it.weight ? ' two' : '') + '"><button type="button" data-k="dec" aria-label="減少' + what + ' ' + esc(it.name) + '">−</button>' +
         (it.weight ? '' : '<span class="n" aria-live="polite">' + c.n + '</span>') + '<button type="button" data-k="inc" aria-label="增加' + what + ' ' + esc(it.name) + '"' + (atMax ? ' disabled' : '') + '>＋</button></div>' +
         '<button type="button" class="rmbtn" data-k="rm" aria-label="移除商品 ' + esc(it.name) + '" title="移除商品">' + TRASH + '</button></div></div></div>';
     }).join('');
   }
-  $('submitBtn').disabled = !codes.length || sending;
+  syncCartQuote();
   $('submitWhy').hidden = !!codes.length;
+}
+
+/* ================= 登入與帳號 ================= */
+const PROFILE_FIELDS = {pharmacy:'pharmacy', contact:'contact', phone:'phone', address:'address', lineName:'line', email:'email'};
+const RETRY_TEXT = '連不上，等一下再試一次。';
+const SIGN_IN_TEXT = '登入已失效，請重新登入。';
+const ORDER_ID_CONFLICT = '這張單好像已經送過了，請重新整理再試一次。';
+let sessionToken = '', profile = null, restoringSession = false, expiryTimer = 0;
+let restoreToken = '', restoreSeq = 0, restoreAddress = false;   /* r12c：還原中的 token 與這次確認的序號（作廢就 +1）；restoreAddress：確認期間使用者改過地址 */
+let memberItems = '', memberItemsSeq = 0, lastLoginError = '';   /* r12b：memberItems＝''（就緒或訪客）／'loading'（會員品項載入中）／'failed'（沒讀到，可重試） */
+const RESTORING_TEXT = '正在確認登入…';
+const RESTORING_FIELD_TEXT = '正在確認登入…確認後會帶入帳號資料。';   /* r12c：欄位下方多說一句，使用者知道正在輸入的訪客欄位會換成帳號資料 */
+const MEMBER_ITEMS_LOADING = '會員品項載入中…';
+const MEMBER_ITEMS_FAILED = '會員品項沒讀到，請按「重新讀取品項」再試一次；一直不行請重新整理。';
+const PROFILE_REQUIRED = {pharmacy:'藥局名稱', contact:'聯絡人', phone:'手機'};   /* 送單必填、只能由帳號資料提供的欄位（地址可自己改） */
+function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請聯絡嘉榮補上（LINE 搜尋 0973-379-225）。'; }
+function profileMissing(){                                   /* r12b：帳號資料裡空白的必填欄位名稱（只回欄名，不碰欄位內容） */
+  if(!profile) return [];
+  return Object.keys(PROFILE_REQUIRED).filter(function(k){ return !String(profile[k] || '').trim(); }).map(function(k){ return PROFILE_REQUIRED[k]; });
+}
+let loginReturn = 'list', activationCode = '';
+function isMoney(n){ return typeof n === 'number' && Number.isFinite(n) && n >= 0; }
+function dollar(n){ return '$' + n.toLocaleString('en-US', {maximumFractionDigits:2}); }
+function unitPriceText(it, spec){
+  const price = it.prices[spec];
+  return !it.mto && isMoney(price) ? '單價 ' + dollar(price) : PENDING;
+}
+function productPrices(it){
+  if(!memberCatalog || it.off) return '';
+  const specs = it.specs.length ? it.specs : [ASK_SPEC];
+  return '<div class="price-list">' + specs.map(function(spec){
+    return '<span>' + (specs.length > 1 ? esc(spec) + ' ' : '') + esc(unitPriceText(it, spec)) + '</span>';
+  }).join('') + '</div>';
+}
+function message(id, value){
+  $(id).textContent = value || '';
+  $(id).hidden = !value;
+}
+function restoreGuestFields(form){
+  form = form || {};
+  FIELDS.forEach(function(k){ $('i-' + k).value = form[k] || ''; });
+  $('d-other').checked = form.delivery === '其他';
+  $('d-post').checked = !$('d-other').checked;
+}
+function fillProfile(){
+  Object.keys(PROFILE_FIELDS).forEach(function(k){
+    const field = $('i-' + PROFILE_FIELDS[k]);
+    if(profile) field.value = profile[k] || '';
+    field.readOnly = !!profile && k !== 'address';            /* r12b：帳號資料是唯一來源（後端 accountOrderData_ 也只採帳號資料），空白也不開放自填 */
+    if(profile) $('f-' + PROFILE_FIELDS[k]).classList.remove('bad');
+  });
+  renderProfileHints();
+}
+function renderProfileHints(){                               /* r12b：帳號缺必填欄位：欄位下方說明怎麼補；還原登入中：說明正在確認 */
+  Object.keys(PROFILE_REQUIRED).forEach(function(k){
+    const missing = !!profile && !String(profile[k] || '').trim();
+    message('m-' + k, missing ? missingText([PROFILE_REQUIRED[k]]) : restoringSession && k === 'pharmacy' ? RESTORING_FIELD_TEXT : '');
+  });
+}
+function renderAccount(){
+  const accountView = ['login','apply','activate'].includes(curView);
+  $('loginBtn').hidden = !!sessionToken || accountView || restoringSession;
+  $('catalogRetryBox').hidden = !sessionToken || memberItems !== 'failed';
+  $('logoutBtn').hidden = !sessionToken || accountView;
+  $('guestShip').hidden = !!sessionToken;
+  message('accountName', profile ? '已登入：' + profile.pharmacy : '');
+}
+function readSession(){
+  try{ return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }catch(e){ return null; }
+}
+function forgetSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }   /* r12b：清掉存著的登入（clearSession、還原失敗共用） */
+function saveSession(data, fallbackExpiry){
+  sessionToken = data.token;
+  profile = data.profile;
+  const expires = data.expires || fallbackExpiry || 0;
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:sessionToken, expires:expires})); }catch(e){}
+  clearTimeout(expiryTimer);
+  if(expires) expiryTimer = setTimeout(function(){ clearSession(SIGN_IN_TEXT); }, Math.max(0, expires - Date.now()));
+  message('sessionNote', '');
+  fillProfile();
+  renderAccount();
+}
+function noteMemberItemsDropped(){
+  const note = $('sessionNote').textContent, text = '登入才能訂的品項先從清單拿掉了。';
+  if(note.indexOf(text) >= 0) return;                        /* r12c：同一句不重複 */
+  message('sessionNote', (note ? note + ' ' : '') + text);
+}
+function clearSession(note, keepStored){
+  if(!sessionToken) return;                                  /* r12b：還原登入期間 sessionToken 還是空的，失敗由 restoreLogin 處理 */
+  const stale = keepStored || storeStale();                  /* r12e：跨分頁登出，或存檔已被別頁更新：不把本頁的舊清單寫回 */
+  sessionToken = ''; profile = null; memberCatalog = false;
+  memberItems = ''; ++memberItemsSeq;
+  clearTimeout(expiryTimer);
+  if(!keepStored){
+    forgetSession();
+  }
+  ++catalogSeq; ++calcSeq; calcRes = null;
+  $('out').value = ''; $('lineBtn2').removeAttribute('href');
+  $('doneSummary').hidden = true; $('doneSummary').textContent = '';
+  load(false);
+  fillProfile();
+  renderAccount();
+  message('sessionNote', note);
+  qNeedsLast3 = false;
+  resetContactReminder(); showSimilar(false);
+  useCatalog(cachedCatalog, true);
+  if(heldCart){ if(dropHeld()) noteMemberItemsDropped(); if(stale) adoptStore(); else save(); }   /* r12c：會員品項沒讀到就登出：擱著的原始項目不再保留，存檔和畫面一致 */
+  syncCartQuote();
+  const viewingQuote = curView === 'quote' && qToken;
+  quoteGate(viewingQuote ? '請輸入手機末 3 碼查詢訂單進度。' : '');
+  if(viewingQuote){
+    qLast3 = ''; $('i-last3').value = '';
+    $('i-last3').focus();
+  }
+  if(curView === 'calc') renderCalc();
+  if(curView === 'text') show('cart');
+  refreshCatalog();
+}
+function authFailed(data){
+  return !!data && !data.ok && (data.needLogin === true || data.status === 401);
+}
+function showLogin(from){
+  loginReturn = ['cart','quote','calc'].includes(from) ? from : 'list';
+  message('loginError', lastLoginError);                     /* r12b：登入失敗時人已離開登入頁，回來時看得到最後一次的結果（看過一次就清掉） */
+  lastLoginError = '';
+  show('login');
+}
+function leaveAccount(){
+  if(curView === 'apply'){ show('login'); return; }
+  if(curView === 'activate') activationCode = '';
+  if(loginReturn === 'quote' && qToken){ show('quote'); if(qLast3) openQuote(); }
+  else show(loginReturn);
+}
+function sessionReady(data){
+  return data && data.ok && typeof data.token === 'string' && data.token && data.profile && typeof data.profile.pharmacy === 'string';
+}
+/* r12b：讀會員品項。讀完（套用品項、整理清單）之前，送單和金額都先擋住；讀不到可按「重新讀取品項」。
+   memberItemsSeq＋token 核對：換帳號、登出、重試之後，舊請求晚到的結果一律不採用。 */
+async function loadMemberItems(){
+  const token = sessionToken, seq = ++memberItemsSeq;
+  if(!token) return false;
+  memberItems = 'loading';
+  renderAccount(); syncCartQuote();
+  const loaded = await refreshCatalog();
+  if(seq !== memberItemsSeq || token !== sessionToken) return false;
+  memberItems = loaded ? '' : 'failed';
+  if(!loaded) message('sessionNote', MEMBER_ITEMS_FAILED);
+  else if($('sessionNote').textContent === MEMBER_ITEMS_FAILED) message('sessionNote', '');
+  renderAccount(); syncCartQuote();
+  return loaded;
+}
+function enterAccount(data){                                 /* 同步部分：換人、帶入帳號資料、回原畫面；回傳的 promise 等會員品項讀完 */
+  if(sessionToken && sessionToken !== data.token) clearSession('');
+  if(restoringSession) endRestore();                          /* 還原中改用手動登入：還原的結果作廢 */
+  saveSession(data);
+  const catalog = loadMemberItems();                          /* r12：先回原畫面（表單已帶入帳號資料），會員品項在背景讀，讀到再換 */
+  leaveAccount();
+  return catalog;
+}
+async function login(event){
+  event.preventDefault();
+  const btn = $('loginSend');
+  if(btn.disabled) return;
+  btn.disabled = true; btn.textContent = '登入中…';                 /* r12：送出中看得出來；回應文字和上一次一樣時，也看得出是新的一次 */
+  message('loginError', ''); lastLoginError = '';
+  const fail = function(text){ message('loginError', text); if(curView !== 'login') lastLoginError = text; };
+  let entered = null;
+  const body = {action:'login', identifier:$('loginIdentifier').value.trim(), password:$('loginPassword').value};
+  $('loginPassword').value = '';
+  try{
+    const data = await api(body);
+    if(data?.paused || data?.busy){
+      fail(rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
+      return;
+    }
+    if(!sessionReady(data)){
+      // 後端缺少錯誤文案才用備援，分鐘數須與 Code.gs 的 CFG.LOGIN_LOCK_MIN 同步。
+      const fallback = data?.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '帳號或密碼不對。';
+      fail(rejectReason(data) || fallback);
+      return;
+    }
+    entered = enterAccount(data);
+  }finally{ btn.disabled = false; btn.textContent = '登入'; }   /* r12b：登入請求一結束就放開按鈕，不等背景的會員品項 */
+  await entered;
+}
+function logout(){
+  const token = sessionToken;
+  if(!token) return;
+  clearSession('已登出。');
+  api({action:'logout', token:token});
+}
+async function applyAccount(event){
+  event.preventDefault();
+  const btn = $('applySend'), form = $('applyForm');
+  if(btn.disabled) return;
+  const values = new FormData(form), body = {action:'apply'};
+  ['pharmacy','contact','email','phone','address','lineName','lineId','website'].forEach(function(k){ body[k] = values.get(k).trim(); });
+  if(!['pharmacy','contact','email','phone','address'].every(function(k){ return body[k]; }) || !validEmail(body.email)){
+    message('applyError', '請再看一下必填欄位和 Email。'); return;
+  }
+  btn.disabled = true; message('applyError', '');
+  try{
+    const data = await api(body);
+    if(!data.ok){
+      message('applyError', rejectReason(data) || '申請沒送出去，再試一次。');
+      if(data.field) form.elements.namedItem(data.field)?.focus();
+      return;
+    }
+    form.reset();
+    form.hidden = true;
+    $('applyDone').hidden = false;
+  }finally{ btn.disabled = false; }
+}
+const ACTIVATE_NOTE = {
+  used:'這個連結已用過了，可以直接登入。',
+  expired:'這個連結過期了，請用 LINE 跟我說，我再寄一封。',
+  invalid:'這個連結打不開，請用 LINE 跟我說一聲。'
+};
+async function checkActivation(code){
+  activationCode = code;
+  $('activateForm').hidden = true;
+  show('activate');
+  message('activateNote', '正在確認連結…');
+  const data = code ? await api({action:'activateCheck', code:code}) : {state:'invalid'};
+  if(curView !== 'activate' || activationCode !== code) return;
+  const valid = data.ok && data.state === 'valid';
+  const email = data.email;
+  const hint = typeof email === 'string' && email.includes('*') ? 'Email ' + email + '。' : '';
+  message('activateNote', valid ? hint + '請設定至少 8 碼的密碼。可用 Email 登入，電話登入視資料而定。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
+  $('activateForm').hidden = !valid;
+}
+async function activate(event){
+  event.preventDefault();
+  const btn = $('activateSend'), password = $('activatePassword').value;
+  if(btn.disabled || !activationCode) return;
+  if(Array.from(password).length < 8){ message('activateError', '密碼至少要 8 碼。'); return; }
+  if(password !== $('activateAgain').value){ message('activateError', '兩次輸入的密碼不一樣。'); return; }
+  btn.disabled = true; message('activateError', '');
+  try{
+    const data = await api({action:'activate', code:activationCode, password:password});
+    if(!data.ok){
+      message('activateError', ACTIVATE_NOTE[data.state] || rejectReason(data) || '密碼沒設好，再試一次。');
+      return;
+    }
+    $('activateForm').reset();
+    activationCode = '';
+    if(sessionReady(data)){ await enterAccount(data); return; }
+    showLogin();
+    message('sessionNote', '密碼設好了，現在可以登入。');
+  }finally{ btn.disabled = false; }
+}
+
+/* ================= 清單金額 ================= */
+const QUOTE_PENDING = '有些品項要另外報價，我會再跟您聯絡。';
+let cartPrice = null, cartPriceKey = '', cartPriceSeq = 0, cartPriceLoading = false, cartPriceTimer = 0;
+let cartPriceError = '', cartPriceNotice = '';
+function validCartQuote(data){
+  return data?.ok && typeof data.sig === 'string' && !!data.sig.trim() &&
+    Number.isInteger(data.count) && Array.isArray(data.pending) &&
+    (data.pending.length > 0 || (isMoney(data.ship) && isMoney(data.total)));
+}
+function quoteItems(){
+  return ITEMS.filter(function(it){ return cart[it.code]; }).map(function(it){
+    const c = cart[it.code];
+    return {code:it.code, spec:it.raw[c.s] || c.s, qty:c.n};
+  });
+}
+function formatCartQuote(data){
+  const label = '共 ' + data.count + ' 項';
+  if(data.pending.length) return label + '，總金額和運費待確認。' + QUOTE_PENDING;
+  const ship = isMoney(data.ship) ? '（含運費 ' + dollar(data.ship) + '）' : '（運費再跟您確認）';
+  return isMoney(data.total) ? label + '，總共 ' + dollar(data.total) + ship : label + '，金額我會再跟您確認。';
+}
+function formatDone(data, member, countFallback){
+  const label = '共 ' + (Number.isInteger(data.count) ? data.count : countFallback) + ' 項';
+  if(!member) return label;
+  if(data.confirmed === false) return label + '。' + QUOTE_PENDING;
+  return isMoney(data.total) ? label + '，總共 ' + dollar(data.total) : label;
+}
+function renderCartQuote(){
+  const signedIn = !!sessionToken;
+  const hasItems = !!count();
+  const gate = restoringSession ? RESTORING_TEXT : signedIn && memberItems === 'loading' ? MEMBER_ITEMS_LOADING : signedIn && memberItems === 'failed' ? MEMBER_ITEMS_FAILED : '';   /* r12b：身分或會員品項還沒確定 */
+  const missing = profileMissing();
+  const display = (signedIn || !!gate) && hasItems;
+  const text = gate || (cartPriceLoading ? '在算這張單的金額…' : cartPrice ? formatCartQuote(cartPrice) : cartPriceError || '金額還沒讀到，再查一次。');
+  message('cartQuoteNote', display ? [gate ? '' : cartPriceNotice, text].filter(Boolean).join(' ') : '');
+  message('profileBlock', signedIn && missing.length ? missingText(missing) : '');   /* r12b：帳號缺必填資料，送單前就說清楚 */
+  $('cartQuoteRetry').hidden = !display || !!gate || cartPriceLoading || !!cartPrice || !!cartPriceError;
+  if(Array.isArray(cartPrice?.lines)){
+    const prices = new Map(cartPrice.lines.map(function(line){ return [line.code, line.unitPrice]; }));
+    $('lines').querySelectorAll('[data-quote-price]').forEach(function(el){
+      const amount = prices.get(el.dataset.quotePrice);
+      el.textContent = isMoney(amount) ? '單價 ' + dollar(amount) : PENDING;
+    });
+  }
+  $('orderFlow').textContent = !signedIn ? '送出後我會用 LINE 或 Email 跟您確認報價。'
+    : cartPrice?.pending.length ? '先送出訂單，需要另外報價的品項我會再跟您說。' : '看過清單和金額，就可以直接送出。';
+  if(!sending) $('submitBtn').textContent = signedIn ? '確認送出' : '送出訂單';
+  $('submitBtn').disabled = sending || !hasItems || !!gate || missing.length > 0 || (signedIn && (!cartPrice || cartPriceLoading));
+}
+function syncCartQuote(retry){
+  const token = sessionToken, items = quoteItems();
+  const key = token && items.length && !memberItems ? JSON.stringify({token:token, items:items}) : '';   /* r12b：會員品項還沒套用前不用舊品項表算金額 */
+  if(key === cartPriceKey && !retry){ renderCartQuote(); return; }
+  clearTimeout(cartPriceTimer);
+  if(key !== cartPriceKey) cartPriceNotice = '';
+  cartPriceKey = key; cartPrice = null; cartPriceLoading = !!key; cartPriceError = '';
+  const seq = ++cartPriceSeq;
+  renderCartQuote();
+  if(!key) return;
+  const read = async function(){
+    const d = await api({action:'cartQuote', token:token, items:items}, token);
+    if(seq !== cartPriceSeq || token !== sessionToken) return;
+    cartPriceLoading = false;
+    if(validCartQuote(d)) cartPrice = d;
+    else if(!d?.network) cartPriceError = rejectReason(d) || '金額沒讀到，請重新整理或用 LINE 跟我說一聲。';
+    renderCartQuote();
+  };
+  if(retry) read();
+  else cartPriceTimer = setTimeout(read, 500);
 }
 
 /* ================= 切換畫面 ================= */
 function show(view){
   if(curView === 'list') listY = window.scrollY;             /* 離開選購畫面時記住捲到哪裡 */
   const back = view === 'list' && (curView === 'cart' || curView === 'calc');
-  ['list','cart','done','text','quote','calc'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
-  $('title').textContent = view === 'cart' ? '訂購清單' : view === 'quote' ? '訂單報價' : view === 'calc' ? '藥膳用量試算' : '藥局訂購';
-  $('backBtn').hidden = view !== 'cart' && view !== 'calc';
-  $('shopName').hidden = view === 'cart' || view === 'calc';
+  ['list','cart','done','text','quote','calc','login','apply','activate'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
+  const titles = {cart:'訂購清單', quote:'訂單報價', calc:'藥膳用量試算', login:'登入', apply:'申請帳號', activate:'設定密碼'};
+  $('title').textContent = titles[view] || '藥局訂購';
+  $('backBtn').hidden = !['cart','calc','login','apply','activate'].includes(view);
+  $('shopName').hidden = view !== 'list';
+  curView = view;
+  renderAccount();
   if(view === 'cart'){ renderLines(); syncDelivery(); }
   if(view === 'calc'){ renderRecipes(); renderCalc(); }
   if(view === 'list'){ renderList(); renderBar(); renderLast(); }
-  curView = view;
   window.scrollTo(0, back ? listY : 0);                      /* 從清單或試算返回選購：回到原來的位置 */
 }
 function syncDelivery(){
@@ -1374,7 +1821,7 @@ function validate(){
   need('line', Array.from(v('line')).length <= 40);
   need('email', !emailValue() || validEmail(emailValue()));
   need('dinfo', !other || v('dinfo').length >= 2);          /* 店到店只需要門市名稱 */
-  need('address', other || v('address').length >= 5);
+  need('address', other || v('address').length >= 5 || (!!profile && !v('address')));
   const rc = $('i-receipt').checked;
   need('rtitle', !rc || v('rtitle').length >= 1);            /* 收據：有勾才檢查 */
   need('rtaxid', !rc || v('rtaxid') === '' || /^\d{8}$/.test(v('rtaxid')));
@@ -1421,7 +1868,8 @@ function copy(text, noteEl, okMsg, fallbackEl){
   try{ navigator.clipboard.writeText(text).then(function(){ noteEl.textContent = okMsg; }, manual); }catch(e){ manual(); }
 }
 async function submit(withoutContact, force){
-  if(sending) return;
+  if(sending || restoringSession || (sessionToken && (memberItems || !cartPrice || cartPriceLoading))) return;
+  if(profileMissing().length){ renderCartQuote(); $('profileBlock').scrollIntoView({block:'center'}); return; }   /* r12b：帳號缺必填資料，不送出去讓後端拒絕 */
   const heldSimilar = similarSnap;                           /* showSimilar(false) 會清掉，先留著比對這次確認是否還是同一份清單 */
   $('fail').hidden = true; showSimilar(false);
   /* r7：送出前再對一次最小訂購單位（正常操作到不了這裡；防品項表剛改、清單還沒整理的空檔）。不足的移出清單、在清單上方說明，這一次不送出 */
@@ -1432,7 +1880,7 @@ async function submit(withoutContact, force){
   }
   if(!count()){ renderLines(); return; }
   if(!validate()) return;
-  if(APPS_SCRIPT_URL && !contactReminderAccepted && !$('i-line').value.trim() && !emailValue() &&
+  if(APPS_SCRIPT_URL && !sessionToken && !contactReminderAccepted && !$('i-line').value.trim() && !emailValue() &&
       Object.keys(cart).some(function(code){ return BY[code].mto; })){
     if(withoutContact && !$('contactReminder').hidden){
       contactReminderAccepted = true;
@@ -1449,9 +1897,11 @@ async function submit(withoutContact, force){
   if(!APPS_SCRIPT_URL){ showText(); return; }
   if(!clientId){ clientId = newId(); save(); }               /* 同一張單重試時沿用同一個識別碼，後端不會重複建單 */
   sending = true; const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…'; lockSending(true);
-  let ok = false, answered = false, similar = false, orderNo = '', token = '', why = '', snap = null, p = null;
+  const member = sessionToken, quoteSeq = cartPriceSeq;
+  let ok = false, answered = false, similar = false, orderNo = '', token = '', why = '', snap = null, p = null, result = null;
   try{
   p = payload();
+  if(member){ p.token = member; p.quoteSig = cartPrice.sig; }
   if(force === true && heldSimilar && heldSimilar === similarKey(p)) p.force = true;   /* 清單或藥局／電話改過就不能沿用確認 */
   const body = JSON.stringify(p);
   snap = {who:p.pharmacy, last3:p.phone.replace(/\D/g, '').slice(-3)};   /* 成功頁用送出當下的資料，不等回來再讀表單 */
@@ -1460,8 +1910,17 @@ async function submit(withoutContact, force){
     const ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, SEND_TIMEOUT);
     try{
       const res = await fetch(APPS_SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body, redirect:'follow', signal:ctrl.signal});
+      if(res.status === 401 && member === sessionToken && member){
+        answered = true; why = SIGN_IN_TEXT; clearSession(why); break;
+      }
       const data = await res.json();
       answered = true;
+      if(member && authFailed(data)){
+        why = rejectReason(data) || SIGN_IN_TEXT;
+        if(member === sessionToken) clearSession(why);
+        break;
+      }
+      result = data;
       ok = !!(data && data.ok && data.orderNo); orderNo = ok ? String(data.orderNo) : ''; token = ok && data.token ? String(data.token) : '';
       similar = !ok && !!data && data.similar === true;
       why = ok || similar ? '' : rejectReason(data);
@@ -1471,22 +1930,43 @@ async function submit(withoutContact, force){
     if(tries < SEND_TRIES) btn.textContent = '還在送出，請稍候…';   /* 逾時或連線中斷：這時不顯示失敗訊息，直接再送一次 */
   }
   }catch(e){ ok = false; answered = !snap; }                 /* 還沒送出去就出錯（例如整理清單時）：當成「確定沒送出」 */
-  finally{ sending = false; btn.textContent = '送出訂單'; btn.disabled = false; lockSending(false); }
+  finally{ sending = false; renderCartQuote(); lockSending(false); }
+  if(!ok && result?.priceChanged === true && member && member === sessionToken){
+    if(quoteSeq === cartPriceSeq){
+      if(validCartQuote(result.quote)) cartPrice = result.quote;
+      else syncCartQuote(true);
+    }
+    cartPriceNotice = rejectReason(result) || '價格剛剛有更新，請再看一次金額再送。';
+    renderCartQuote();
+    $('cartQuoteNote').scrollIntoView({block:'center'});
+    return;
+  }
   if(similar){ similarSnap = similarKey(p); showSimilar(true); $('similarSend').scrollIntoView({block:'center'}); return; }   /* 清單、clientId 都保留 */
-  if(!ok){ showFail(answered, why); return; }
+  if(!ok){
+    if(why === ORDER_ID_CONFLICT && p?.clientId === clientId){ clientId = ''; save(); }
+    showFail(answered, why); return;
+  }
   const who = snap.who;
-  const link = token && pageUrl() ? pageUrl() + '?q=' + token : '';
+  const link = token && (!member || result.confirmed === false) && pageUrl() ? pageUrl() + '?q=' + encodeURIComponent(token) : '';
   if(token) saveLast({no:orderNo, token:token, last3:snap.last3, at:Date.now()});
   cart = {}; Object.keys(minDropped).forEach(function(k){ delete minDropped[k]; }); resetContactReminder(); clientId = ''; $('i-memo').value = ''; save();
+  syncCartQuote();
   clearCalcAfterSubmit();                                    /* 這張單送出了：試算的帖數、結果、加進清單的紀錄一併清掉 */
   $('i-receipt').checked = false; syncReceipt();
   $('ono').textContent = orderNo; $('doneNote').textContent = '';
+  message('doneSummary', formatDone(result, !!member && member === sessionToken, p.items.length));
+  message('doneNext', !member ? '送出後我會用 LINE 或 Email 跟您確認報價。'
+    : result.confirmed === false ? '有些品項要另外報價，好了我用 LINE 跟您說，到時候登入就能看金額、按確認。'
+    : result.confirmed ? (result.shipDate ? '這張單已確認，預計 ' + result.shipDate + ' 寄出。' : '這張單已確認，我會安排出貨。') : '');
   $('lineBtn').href = lineHref('訂單編號 ' + orderNo + '\n' + who + (link ? '\n查看報價與確認：' + link : ''));
   show('done');
 }
 
 /* r8：送出中鎖住清單與表單，返回鍵也先停用；送完（成功或失敗）一定解開 */
-function lockSending(on){ $('v-cart').inert = on; $('backBtn').disabled = on; }
+function lockSending(on){
+  $('v-cart').inert = on;
+  ['backBtn','loginBtn','logoutBtn'].forEach(function(id){ $(id).disabled = on; });
+}
 /* r8：10 分鐘內同一間藥局送過一樣的單（後端回 similar）。提示出現時先收起「送出訂單」，讓客人二選一 */
 var similarSnap = '';                                        /* 觸發警告當下的藥局＋電話＋品項指紋；內容一改就作廢 */
 function similarKey(p){
@@ -1505,8 +1985,9 @@ function rejectReason(d){
 }
 function showFail(answered, why){
   const sp = $('fail').querySelector('span');
-  if(answered) sp.innerHTML = '訂單還沒送出，請再試一次。' + (why ? '<br>' + esc(why) : '');
-  else sp.textContent = '網路好像不太穩，不確定訂單有沒有送到。先不要改清單，直接再按一次「送出訂單」就好。如果一直不行，請先在 LINE 跟嘉榮說一聲，再用下面的文字訂單。';
+  if(answered && why === ORDER_ID_CONFLICT) sp.textContent = why;
+  else if(answered) sp.innerHTML = '訂單還沒送出，請再試一次。' + (why ? '<br>' + esc(why) : '');
+  else sp.textContent = '網路好像不太穩，不確定訂單有沒有送到。先不要改清單，直接再按一次「' + (sessionToken ? '確認送出' : '送出訂單') + '」就好。如果一直不行，請先在 LINE 跟嘉榮說一聲，再用下面的文字訂單。';
   $('fail').hidden = false; $('fail').scrollIntoView({block:'center'});
 }
 /* r8：送單成功後把試算也清掉（檔次偏好 calcPick 保留）；calcSeq++ 讓還在路上的試算回來也不採用 */
@@ -1537,63 +2018,90 @@ function renderLast(){
 }
 
 /* ================= 報價確認頁 ================= */
-let qToken = '', qLast3 = '', qData = null, qBusy = false;
-async function api(body){
+let qToken = '', qLast3 = '', qData = null, qBusy = false, qNeedsLast3 = false;
+async function api(body, protectedToken){
   const ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 25000);
   try{
     const res = await fetch(APPS_SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), redirect:'follow', signal:ctrl.signal});
-    return await res.json();
-  }catch(e){ return {ok:false, error:'連線失敗，請稍後再試一次。'}; }
+    const data = res.status === 401 ? {ok:false, status:401, error:SIGN_IN_TEXT} : await res.json();
+    if(protectedToken && protectedToken === sessionToken && authFailed(data)) clearSession(rejectReason(data) || SIGN_IN_TEXT);
+    return data;
+  }catch(e){ return {ok:false, network:true, error:RETRY_TEXT}; }
   finally{ clearTimeout(timer); }
+}
+async function quoteRequest(body, member){
+  const data = await api(body, member);
+  // 部分後端版本會同樣用 needLast3 回應非本人訂單及失效的登入。
+  if(data?.needLast3 === true && member && member === sessionToken && body.token === qToken && curView === 'quote'){
+    await api({action:'me', token:member}, member);
+  }
+  return data;
 }
 function quoteGate(msg){
   $('qGate').hidden = false; $('qBody').hidden = true;
+  qData = null; $('qLines').replaceChildren(); $('qSum').replaceChildren();
+  $('qMeta').textContent = ''; $('qConfirm').hidden = true; message('qShip', '');
   $('qGateFail').hidden = !msg; $('qGateFail').textContent = msg || '';
 }
 async function openQuote(){
   if(qBusy) return;
   if(!APPS_SCRIPT_URL){ quoteGate('這個頁面還沒有連上訂單系統，請用 LINE 聯絡' + SHOP_NAME + '。'); return; }
-  if(!/^\d{3}$/.test(qLast3)){ $('f-last3').classList.add('bad'); return; }
+  if((!sessionToken || qNeedsLast3 || qLast3) && !/^\d{3}$/.test(qLast3)){
+    $('f-last3').classList.add('bad'); $('i-last3').focus(); return;
+  }
   $('f-last3').classList.remove('bad');
   qBusy = true; const btn = $('qOpen'); btn.disabled = true; btn.textContent = '讀取中…'; $('qGateFail').hidden = true;
-  const d = await api({action:'quote', token:qToken, last3:qLast3});
+  const member = sessionToken, token = qToken, last3 = qLast3;
+  const d = await quoteRequest({action:'quote', token:token, last3:last3, auth:member || undefined}, member);
   qBusy = false; btn.disabled = false; btn.textContent = '查看報價';
-  if(!d || !d.ok){ quoteGate((d && d.error) || '讀取失敗，請稍後再試一次。'); return; }
-  saveLast({no:d.orderNo, token:qToken, last3:qLast3, at:Date.now()});
-  renderQuote(d);
+  if(curView !== 'quote' || member !== sessionToken || token !== qToken) return;
+  const rejectedWithoutLast3 = !last3 && d && !d.ok && !d.network;
+  if(d?.needLast3 === true || rejectedWithoutLast3){
+    qNeedsLast3 = true;
+    quoteGate(rejectReason(d) || '這張單要輸入手機末 3 碼。');
+    $('f-last3').classList.add('bad'); $('i-last3').focus();
+    return;
+  }
+  if(!d || !d.ok){ quoteGate(rejectReason(d) || '報價沒讀到，等一下再試一次。'); return; }
+  if(d.orderNo) saveLast({no:d.orderNo, token:token, last3:last3, at:Date.now()});
+  renderQuote(d, !!member);
 }
-function renderQuote(d){                                     /* 內容全部由後端整理好；這一頁不做任何金額計算 */
+function renderQuote(d, signedIn){                                     /* 內容全部由後端整理好；這一頁不做任何金額計算 */
   qData = d;
+  const owner = signedIn && d.loginForPrice !== true;
   $('qGate').hidden = true; $('qBody').hidden = false; $('qFail').hidden = true;
-  $('qTitle').textContent = '訂單 ' + d.orderNo;
-  $('qMeta').textContent = d.pharmacy + '｜' + d.statusText;
-  $('qLines').innerHTML = (d.lines || []).map(function(l){
+  $('qTitle').textContent = d.orderNo ? '訂單 ' + d.orderNo : '訂單報價';
+  $('qMeta').textContent = [owner ? d.pharmacy : '', d.statusText || d.status].filter(Boolean).join('｜');
+  $('qLines').innerHTML = (owner ? d.lines || [] : []).map(function(l){
     return '<div class="line"><div class="nm2">' + esc(l.name) + '</div><div class="qspec">' + esc(l.spec) + ' × ' + esc(l.qty) + '</div>' +
       (l.amountText ? '<div class="top"><span class="help">小計</span><span class="amt">' + esc(l.amountText) + '</span></div>' : '') + '</div>';
   }).join('');
-  $('qSum').innerHTML = (d.sums || []).map(function(x, i, arr){
+  $('qSum').innerHTML = (owner ? d.sums || [] : []).map(function(x, i, arr){
     return '<div class="sumrow' + (i === arr.length - 1 ? ' total' : '') + '"><span>' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>';
   }).join('');
-  $('qShip').textContent = d.shipText || ''; $('qShip').hidden = !d.shipText;
+  message('qShip', owner ? d.shipText : '');
   const btn = $('qConfirm');
-  btn.hidden = !d.canConfirm; btn.disabled = false; btn.textContent = '確認訂單';   /* 已確認或還不能確認時不顯示 */
-  $('qAfter').textContent = d.afterText || '';
+  btn.hidden = !owner || !d.canConfirm; btn.disabled = false; btn.textContent = '確認訂單';   /* 已確認或還不能確認時不顯示 */
+  $('qAfter').textContent = owner ? d.afterText || '' : signedIn ? '這張單的金額請等我用 LINE 給您。' : '先登入看金額，或等我 LINE 給您。';
 }
 async function confirmQuote(){
-  if(qBusy || !qData || !qData.canConfirm) return;
+  if(qBusy || !sessionToken || !qData || qData.loginForPrice === true || !qData.canConfirm) return;
   qBusy = true; const btn = $('qConfirm'); btn.disabled = true; btn.textContent = '確認中…'; $('qFail').hidden = true;
-  const d = await api({action:'confirm', token:qToken, last3:qLast3, version:qData.version});
+  const member = sessionToken, token = qToken;
+  const d = await quoteRequest({action:'confirm', token:token, last3:qLast3, version:qData.version, auth:member}, member);
   qBusy = false;
+  if(curView !== 'quote' || member !== sessionToken || token !== qToken) return;
   if(!d || !d.ok){
     btn.disabled = false; btn.textContent = '確認訂單';
+    if(d && d.quote) renderQuote(d.quote, true);                   /* 報價在這段時間被更新過：直接換成新的內容 */
     $('qFail').hidden = false; $('qFail').textContent = (d && d.error) || '確認沒有成功，請再按一次。';
-    if(d && d.quote) renderQuote(d.quote);                   /* 報價在這段時間被更新過：直接換成新的內容 */
     return;
   }
-  renderQuote(d);
+  renderQuote(d, true);
 }
 function startQuote(token){
-  qToken = token; qData = null;
+  qToken = token; qData = null; qNeedsLast3 = false;
+  $('f-last3').classList.remove('bad');
   const x = readLast();
   qLast3 = x && x.token === token && /^\d{3}$/.test(x.last3 || '') ? x.last3 : '';
   $('i-last3').value = qLast3;
@@ -1611,7 +2119,7 @@ function startQuote(token){
 const CALC_KEY = 'pharmacyCalcV1';         /* 帖數、選過的檔次、上一次試算加進清單的品項 */
 const RECIPES_KEY = 'pharmacyRecipesV1';   /* 配方名稱清單（只有名稱） */
 const MAX_TIE = 999, ASK_WHO = '請洽嘉榮', ASK_PACK = '包內附／請洽嘉榮', ASK_MARK = '【試算另洽】';
-const ASK_WHY = {none:'目前沒有散裝品項', count:'這味以顆、支、片計，線上換算不了重量', over:'超過線上可以訂的量', pack:'目錄沒有這一項。向嘉榮訂成包時會附在包內；要自己分裝' + ASK_WHO};
+const ASK_WHY = {login:'登入後才看得到', none:'目前沒有散裝品項', count:'這味以顆、支、片計，線上換算不了重量', over:'超過線上可以訂的量', pack:'目錄沒有這一項。向嘉榮訂成包時會附在包內；要自己分裝' + ASK_WHO};
 let RECIPES = [], recipesState = '', calcN = {}, calcPick = {}, calcApplied = [], calcRes = null, calcBusy = false, calcSeq = 0;
 function validRecipes(l){ return Array.isArray(l) && l.every(function(x){ return x && typeof x.name === 'string' && x.name; }); }
 function calcLoad(){
@@ -1680,7 +2188,8 @@ async function runCalc(auto){
   if(calcBusy || !items.length) return;
   const seq = ++calcSeq;
   calcBusy = true; syncCalcRun(); $('calcFail').hidden = true; $('calcStale').hidden = true;
-  const d = await api({action:'calc', v:3, items:items, picks:calcPick});
+  const token = sessionToken;
+  const d = await api({action:'calc', v:3, items:items, picks:calcPick, token:token || undefined}, token);
   calcBusy = false; syncCalcRun();
   if(seq !== calcSeq) return;                                 /* 等待的時候帖數又改了：這份結果作廢 */
   if(!d || !d.ok || !Array.isArray(d.lines)){
@@ -1740,6 +2249,7 @@ function renderCalc(){                                       /* 每一味：品�
         (L.partial ? '<div class="help">另有以顆、支、片計的部分沒有算進去，' + ASK_WHO + '。</div>' : '') +
         (L.byCount ? '<div class="help">這味配方以個數計（顆、粒、支、片），沒有換算成重量，直接建議最少可訂的量。</div>' : '') + picksHTML(L) + '</div>';
     }
+    if(L.why === 'login') return '<div class="cline">' + row(L.herb || '', '', '<div class="cask">' + ASK_WHY.login + '</div>') + '</div>';
     if(L.k === 'count'){                                 /* 按配方的計數單位顯示總量，透過備註洽詢 */
       const q = Number(L.qty) + ' ' + String(L.unit || '');
       return '<div class="cline">' + row(it ? it.name : (L.herbs || []).join('、'), it ? herbsNote(L, it) : '', '<div class="sug" aria-label="建議訂購 ' + esc(q) + '">' + esc(q) + '</div>') + '<div class="help">若可將建議量加入清單，且訂單備註空間足夠，系統會一併寫入這個數量。</div>' + picksHTML(L) + '</div>';
@@ -1773,6 +2283,7 @@ function addCalc(){
   calcApplied = [];
   let done = 0; const merged = [], skipped = [], asks = [], counts = [], enough = [];
   calcRes.lines.forEach(function(L){
+    if(L.why === 'login') return;
     if(!lineOK(L)){
       const names = L.k === 'count' ? counts : asks, n = askName(L);
       if(names.indexOf(n) < 0) names.push(n);
@@ -1862,8 +2373,37 @@ $('infoBtn').addEventListener('click', function(){ const open = $('infoBox').hid
 $('q').addEventListener('input', function(e){ kw = e.target.value; $('qClear').hidden = !kw; renderCats(); renderList(); });
 $('qClear').addEventListener('click', function(){ kw = ''; $('q').value = ''; $('qClear').hidden = true; renderCats(); renderList(); $('q').focus(); });
 $('openCart').addEventListener('click', function(){ show('cart'); });
-$('backBtn').addEventListener('click', function(){ show('list'); });
+$('backBtn').addEventListener('click', function(){
+  if(['login','apply','activate'].includes(curView)) leaveAccount();
+  else show('list');
+});
+$('loginBtn').addEventListener('click', function(){ showLogin(curView); });
+$('logoutBtn').addEventListener('click', logout);
+$('loginForm').addEventListener('submit', login);
+$('openApply').addEventListener('click', function(){
+  $('applyForm').hidden = false; $('applyDone').hidden = true;
+  message('applyError', ''); show('apply');
+});
+$('applyLogin').addEventListener('click', function(){ show('login'); });
+$('applyForm').addEventListener('submit', applyAccount);
+$('activateLogin').addEventListener('click', function(){ activationCode = ''; showLogin(); });
+$('activateForm').addEventListener('submit', activate);
+$('cartQuoteRetry').addEventListener('click', function(){ syncCartQuote(true); });
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible' && sessionToken && !restoringSession){
+    api({action:'me', token:sessionToken}, sessionToken);
+  }
+});
+window.addEventListener('storage', function(e){
+  if(e.key !== SESSION_KEY) return;
+  if(restoringSession){                                      /* r12c：還原確認途中另一分頁登出或換帳號：這次確認作廢，別頁剛存的登入原封不動 */
+    if(readSession()?.token !== restoreToken) abandonRestore('已登出。');
+    return;
+  }
+  if(sessionToken && readSession()?.token !== sessionToken) clearSession('已登出。', true);
+});
 $('again').addEventListener('click', function(){ show('list'); });
+$('catalogRetry').addEventListener('click', function(){ loadMemberItems(); });
 $('textBack').addEventListener('click', function(){ show('cart'); });
 $('toText').addEventListener('click', showText);
 $('form').addEventListener('submit', function(e){ e.preventDefault(); submit(); });
@@ -1879,6 +2419,7 @@ $('form').addEventListener('input', function(e){
   if(f) f.classList.remove('bad');
   if((e.target.id === 'i-line' || e.target.id === 'i-email') && e.target.value.trim()) resetContactReminder();
   if(e.target.id === 'i-pharmacy' || e.target.id === 'i-phone') showSimilar(false);   /* 比對條件改了：先前的確認作廢 */
+  if(e.target.id === 'i-address' && restoringSession) restoreAddress = true;   /* r12c：還原確認期間明確改了地址 */
   save();
 });
 $('d-post').addEventListener('change', function(){ syncDelivery(); save(); });
@@ -1915,12 +2456,75 @@ $('copyNo').addEventListener('click', function(){ copy($('ono').textContent, $('
 $('copyText').addEventListener('click', function(){ copy($('out').value, $('textNote'), '已複製，請貼到 LINE 傳給' + SHOP_NAME + '。', $('out')); });
 
 try{ history.scrollRestoration = 'manual'; }catch(e){}       /* 關彈窗會退一步瀏覽紀錄：捲動位置由這個頁面自己管 */
-load(); calcLoad(); pruneCart(); renderCats(); syncReceipt();
-(function(){
-  let q = ''; try{ q = new URLSearchParams(location.search).get('q') || ''; }catch(e){}
-  if(/^[A-Za-z0-9]{16,80}$/.test(q)) startQuote(q); else show('list');
-})();
-refreshCatalog();
+/* r12b：重新整理還原登入時不擋整頁。清單、購物車照常可用；帳號欄位、會員價、送單在 me 確認前先擋（顯示「正在確認登入…」）。
+   設定密碼連結、報價連結的路由仍等確認完再走（這兩條和登入身分綁在一起，維持原本做法）。 */
+function endRestore(){
+  restoringSession = false; restoreToken = ''; ++restoreSeq; $('loginSend').disabled = false;   /* r12c：序號 +1，還沒回來的 me 一律作廢 */
+  renderProfileHints(); renderAccount();
+}
+function restoreAsGuest(note, crossTab){                     /* 還原沒成功（失敗或作廢）：回訪客。帳號資料從沒帶進表單，畫面上是訪客草稿；擱著的會員品項拿掉並提示 */
+  message('sessionNote', note);
+  if(dropHeld()) noteMemberItemsDropped();
+  if(crossTab || storeStale()) adoptStore(); else save();     /* r12e：別頁改過登入或存檔：採用最新共用清單，不寫回本頁舊清單／草稿／單號識別 */
+  if(curView === 'list'){ renderList(); renderBar(); }
+  if(curView === 'cart') renderLines(); else syncCartQuote();
+}
+function abandonRestore(note){                               /* r12c：另一分頁改了登入存檔：不碰存檔，這一頁回訪客 */
+  endRestore();
+  restoreAsGuest(note, true);
+}
+async function restoreLogin(saved){
+  const seq = restoreSeq;
+  const data = await api({action:'me', token:saved.token}, saved.token);
+  if(!restoringSession || seq !== restoreSeq) return;        /* 確認期間已經手動登入，或另一分頁登出／換帳號：這個回應作廢 */
+  if(readSession()?.token !== saved.token){ abandonRestore('已登出。'); return; }   /* r12c：沒收到 storage 事件也要核對：登入存檔已不是這個 token，就不寫回舊身分、也不清掉別頁的新登入 */
+  const address = restoreAddress ? $('i-address').value : null;
+  endRestore();
+  if(data.ok && data.profile){
+    saveSession({token:saved.token, profile:data.profile, expires:data.expires}, saved.expires);
+    if(address !== null) $('i-address').value = address;      /* r12c：確認期間使用者明確改過的地址，不被帳號資料蓋掉（地址本來就可自己改） */
+    renderCartQuote();
+    await loadMemberItems();
+    return;
+  }
+  if(!data.network) forgetSession();
+  restoreAsGuest(rejectReason(data) || SIGN_IN_TEXT);
+}
+async function init(){
+  loadCatalog(); load(false); calcLoad(); syncReceipt();
+  const params = new URLSearchParams(location.search), code = params.get('activate'), q = params.get('q') || '';
+  const saved = readSession();
+  const expired = !!(saved && saved.token && saved.expires && saved.expires <= Date.now());
+  if(saved && saved.token && !expired){
+    restoringSession = true; restoreToken = saved.token; restoreAddress = false;
+    message('sessionNote', RESTORING_TEXT);
+    $('loginSend').disabled = true;
+  }else if(expired){
+    forgetSession();
+    message('sessionNote', SIGN_IN_TEXT);
+  }
+  const missingItem = load(true);                            /* 還原中：目前品項表找不到的品項先擱著（heldCart），確認後再決定 */
+  const pruned = pruneCart();
+  snapHeld();                                                /* r12c：記下還原當下畫面上的樣子，之後才分得出哪些是使用者明確的增刪改 */
+  if(expired && missingItem) noteMemberItemsDropped();
+  if(pruned || (expired && missingItem)) save();
+  renderCats(); renderProfileHints();
+  const route = function(){
+    if(code !== null){
+      params.delete('activate');
+      const search = params.toString();
+      if(pageUrl()) history.replaceState(null, '', pageUrl() + (search ? '?' + search : ''));
+      checkActivation(code);
+    }else if(/^[A-Za-z0-9]{16,80}$/.test(q)) startQuote(q);
+    else show('list');
+  };
+  const later = restoringSession && (code !== null || /^[A-Za-z0-9]{16,80}$/.test(q));
+  if(later) show('login'); else route();
+  if(restoringSession) await restoreLogin(saved);
+  if(later) route();
+  if(!sessionToken) refreshCatalog();
+}
+init();
 })();
 </script>
 </body>
