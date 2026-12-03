@@ -402,6 +402,7 @@ details.rule[open] summary{text-decoration:none}
   </header>
   <p class="account-note" id="accountName" hidden></p>
   <p class="account-note" id="sessionNote" role="status" hidden></p>
+  <p class="account-note" id="catalogRetryBox" hidden><button class="sub" id="catalogRetry" type="button">重新讀取品項</button></p>
 
   <section id="v-login" hidden>
     <div class="pad stack">
@@ -504,9 +505,9 @@ details.rule[open] summary{text-decoration:none}
       <form id="form" novalidate class="stack">
         <section class="card">
           <h2>聯絡與配送</h2>
-          <div class="field" id="f-pharmacy"><label for="i-pharmacy">藥局名稱</label><input id="i-pharmacy" autocomplete="organization" placeholder="請填藥局全名，例：○○藥局" maxlength="60"><span class="err">請填寫藥局名稱</span></div>
-          <div class="field" id="f-contact"><label for="i-contact">聯絡人</label><input id="i-contact" autocomplete="name" maxlength="30"><span class="err">請填寫聯絡人</span></div>
-          <div class="field" id="f-phone"><label for="i-phone">手機</label><input id="i-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"><span class="err">請填寫可聯絡的手機號碼</span></div>
+          <div class="field" id="f-pharmacy"><label for="i-pharmacy">藥局名稱</label><input id="i-pharmacy" autocomplete="organization" placeholder="請填藥局全名，例：○○藥局" maxlength="60"><span class="err">請填寫藥局名稱</span><span class="help" id="m-pharmacy" role="status" hidden></span></div>
+          <div class="field" id="f-contact"><label for="i-contact">聯絡人</label><input id="i-contact" autocomplete="name" maxlength="30"><span class="err">請填寫聯絡人</span><span class="help" id="m-contact" role="status" hidden></span></div>
+          <div class="field" id="f-phone"><label for="i-phone">手機</label><input id="i-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20"><span class="err">請填寫可聯絡的手機號碼</span><span class="help" id="m-phone" role="status" hidden></span></div>
           <div class="field" id="f-line">
             <label for="i-line">LINE 暱稱（選填）</label>
             <input id="i-line" autocomplete="off" autocapitalize="off" placeholder="例：陳藥師🌿" aria-describedby="help-line err-line">
@@ -566,6 +567,7 @@ details.rule[open] summary{text-decoration:none}
             <button class="sub" id="similarSkip" type="button" aria-describedby="similarText">不用了</button>
           </div>
           <p class="tipbox" id="cartQuoteNote" role="status" hidden></p>
+          <p class="alert" id="profileBlock" role="alert" hidden></p>
           <button class="sub" id="cartQuoteRetry" type="button" hidden>再查一次金額</button>
           <button class="main" id="submitBtn" type="submit">送出訂單</button>
           <p class="help" id="submitWhy" style="text-align:center" hidden>清單還沒有商品，無法送出</p>
@@ -969,8 +971,10 @@ function loadCatalog(){
 }
 function useCatalog(list, returningToGuest){
   setItems(list);
+  const merged = !!heldCart && !returningToGuest && mergeHeld();   /* r12b/r12c：還原登入期間擱著的原始清單項目，會員品項表到了再照規則（規格、最小訂購量）重新判定 */
   if(returningToGuest && Object.keys(cart).some(function(code){ return !BY[code]; })) noteMemberItemsDropped();
-  if(pruneCart() && !staleCartCheck()) save();
+  const pruned = pruneCart();
+  if((pruned || merged) && !staleCartCheck()) save();       /* r12c：擱置品項判定完，畫面與存檔一致（被淘汰的也從存檔拿掉） */
   if(CATS.indexOf(curCat) < 0) curCat = '全部';
   renderCats();
   if(curView === 'list'){ renderList(); renderBar(); }
@@ -997,8 +1001,7 @@ async function refreshCatalog(){
     cachedCatalog = clean;
     try{ localStorage.setItem(CATALOG_KEY, JSON.stringify(cachedCatalog)); }catch(e){}
   }
-  if(restoringSession) setItems(token ? data.items : cachedCatalog);
-  else useCatalog(token ? data.items : cachedCatalog);
+  useCatalog(token ? data.items : cachedCatalog);
   return true;
 }
 
@@ -1013,22 +1016,66 @@ const FIELDS = ['pharmacy','contact','phone','line','email','address','method','
 function load(includeCart){
   let missingItem = false;
   try{
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    const raw = storeRaw(); storeSeen = raw;                 /* r12e：記住本頁最後讀到的存檔 */
+    const s = JSON.parse(raw || '{}');
     if(!includeCart){
       restoreGuestFields(s.form);
       return;
     }
     Object.keys(s.cart || {}).forEach(function(code){
-      const it = BY[code], c = s.cart[code], sp = c ? normSpec(c.s) : '';   /* 暫存清單裡的「一斤」當成「1斤」 */
-      if(!it) missingItem = true;
-      const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
-      const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
-      if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
-      else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
+      if(!BY[code]) missingItem = true;
+      if(restoringSession && s.cart[code]){ heldCart = heldCart || {}; heldCart[code] = s.cart[code]; }   /* r12c：還原登入還沒確認，每一筆原始清單項目都先擱著（代碼在、但規格或最小量可能和會員表不同），確認後用會員表重判 */
+      restoreLine(code, s.cart[code]);
     });
     clientId = s.clientId || '';
   }catch(e){}
   return missingItem;
+}
+function restoreLine(code, c){                               /* 暫存清單的一筆放回清單（規則同 r7：規格、數量、最小訂購單位） */
+  const it = BY[code], sp = c ? normSpec(c.s) : '';          /* 暫存清單裡的「一斤」當成「1斤」 */
+  const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
+  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
+  if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
+  else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
+}
+let storeSeen = null;                                        /* r12e：本頁最後讀到或寫入的暫存清單字串（寫回前比對，有沒有被別頁更新過） */
+function storeRaw(){ return localStorage.getItem(STORE_KEY); }
+function storeStale(){ try{ return storeRaw() !== storeSeen; }catch(e){ return false; } }
+function adoptStore(){                                       /* r12e：改用共用存檔裡最新的清單與單號識別，不寫回；畫面上的表單欄位不動 */
+  Object.keys(cart).forEach(function(k){ delete cart[k]; });
+  heldCart = null; heldShown = {};
+  load(true); pruneCart();
+  if(curView === 'list'){ renderList(); renderBar(); }
+  if(curView === 'cart') renderLines();
+}
+let heldCart = null, heldShown = {};                         /* r12c：重新整理還原登入時，暫存清單的原始項目：代碼 → 原本的 {s, n}；heldShown：還原當下畫面上那一筆的樣子（用來認出使用者明確的增刪改） */
+function snapHeld(){
+  heldShown = {};
+  if(heldCart) Object.keys(heldCart).forEach(function(code){ heldShown[code] = JSON.stringify(cart[code] || null); });
+}
+function syncHeld(){                                         /* 使用者在確認期間動過的品項：以使用者的操作為準，不再用原始項目覆蓋 */
+  if(!heldCart) return;
+  Object.keys(heldCart).forEach(function(code){ if(JSON.stringify(cart[code] || null) !== heldShown[code]) delete heldCart[code]; });
+  if(!Object.keys(heldCart).length) heldCart = null;
+}
+function mergeHeld(){                                        /* 會員品項表到了：沒被動過的原始項目用最新品項表重判；回傳有沒有擱置品項（有就要重存） */
+  syncHeld();
+  const held = heldCart; heldCart = null; heldShown = {};
+  if(!held) return false;
+  Object.keys(held).forEach(function(code){
+    delete cart[code]; delete minDropped[code];
+    restoreLine(code, held[code]);
+  });
+  return true;
+}
+function heldOnlyMissing(){                                  /* 還原失敗：只有目前品項表找不到的擱置品項算「拿掉」 */
+  return !!heldCart && Object.keys(heldCart).some(function(code){ return !BY[code]; });
+}
+function dropHeld(){                                         /* 還原失敗／作廢：擱著的品項確定不放回；回傳有沒有因此拿掉目前品項表沒有的品項 */
+  syncHeld();
+  const had = heldOnlyMissing();
+  heldCart = null; heldShown = {};
+  return had;
 }
 function save(){
   try{
@@ -1038,7 +1085,10 @@ function save(){
       const previous = JSON.parse(localStorage.getItem(STORE_KEY) || '{}').form || {};
       Object.values(PROFILE_FIELDS).forEach(function(k){ form[k] = previous[k] || ''; });
     }
-    localStorage.setItem(STORE_KEY, JSON.stringify({cart:cart, form:form, clientId:clientId}));
+    syncHeld();
+    const keep = heldCart ? Object.assign({}, cart, heldCart) : cart;   /* 還原登入確認前，沒被動過的擱置品項照原始內容留在暫存清單 */
+    const out = JSON.stringify({cart:keep, form:form, clientId:clientId});
+    localStorage.setItem(STORE_KEY, out); storeSeen = out;
   }catch(e){}
 }
 function newId(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); }
@@ -1397,6 +1447,18 @@ const RETRY_TEXT = '連不上，等一下再試一次。';
 const SIGN_IN_TEXT = '登入已失效，請重新登入。';
 const ORDER_ID_CONFLICT = '這張單好像已經送過了，請重新整理再試一次。';
 let sessionToken = '', profile = null, restoringSession = false, expiryTimer = 0;
+let restoreToken = '', restoreSeq = 0, restoreAddress = false;   /* r12c：還原中的 token 與這次確認的序號（作廢就 +1）；restoreAddress：確認期間使用者改過地址 */
+let memberItems = '', memberItemsSeq = 0, lastLoginError = '';   /* r12b：memberItems＝''（就緒或訪客）／'loading'（會員品項載入中）／'failed'（沒讀到，可重試） */
+const RESTORING_TEXT = '正在確認登入…';
+const RESTORING_FIELD_TEXT = '正在確認登入…確認後會帶入帳號資料。';   /* r12c：欄位下方多說一句，使用者知道正在輸入的訪客欄位會換成帳號資料 */
+const MEMBER_ITEMS_LOADING = '會員品項載入中…';
+const MEMBER_ITEMS_FAILED = '會員品項沒讀到，請按「重新讀取品項」再試一次；一直不行請重新整理。';
+const PROFILE_REQUIRED = {pharmacy:'藥局名稱', contact:'聯絡人', phone:'手機'};   /* 送單必填、只能由帳號資料提供的欄位（地址可自己改） */
+function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請聯絡嘉榮補上（LINE 搜尋 0973-379-225）。'; }
+function profileMissing(){                                   /* r12b：帳號資料裡空白的必填欄位名稱（只回欄名，不碰欄位內容） */
+  if(!profile) return [];
+  return Object.keys(PROFILE_REQUIRED).filter(function(k){ return !String(profile[k] || '').trim(); }).map(function(k){ return PROFILE_REQUIRED[k]; });
+}
 let loginReturn = 'list', activationCode = '';
 function isMoney(n){ return typeof n === 'number' && Number.isFinite(n) && n >= 0; }
 function dollar(n){ return '$' + n.toLocaleString('en-US', {maximumFractionDigits:2}); }
@@ -1425,13 +1487,21 @@ function fillProfile(){
   Object.keys(PROFILE_FIELDS).forEach(function(k){
     const field = $('i-' + PROFILE_FIELDS[k]);
     if(profile) field.value = profile[k] || '';
-    field.readOnly = !!profile && k !== 'address';
+    field.readOnly = !!profile && k !== 'address';            /* r12b：帳號資料是唯一來源（後端 accountOrderData_ 也只採帳號資料），空白也不開放自填 */
     if(profile) $('f-' + PROFILE_FIELDS[k]).classList.remove('bad');
+  });
+  renderProfileHints();
+}
+function renderProfileHints(){                               /* r12b：帳號缺必填欄位：欄位下方說明怎麼補；還原登入中：說明正在確認 */
+  Object.keys(PROFILE_REQUIRED).forEach(function(k){
+    const missing = !!profile && !String(profile[k] || '').trim();
+    message('m-' + k, missing ? missingText([PROFILE_REQUIRED[k]]) : restoringSession && k === 'pharmacy' ? RESTORING_FIELD_TEXT : '');
   });
 }
 function renderAccount(){
   const accountView = ['login','apply','activate'].includes(curView);
   $('loginBtn').hidden = !!sessionToken || accountView || restoringSession;
+  $('catalogRetryBox').hidden = !sessionToken || memberItems !== 'failed';
   $('logoutBtn').hidden = !sessionToken || accountView;
   $('guestShip').hidden = !!sessionToken;
   message('accountName', profile ? '已登入：' + profile.pharmacy : '');
@@ -1439,6 +1509,7 @@ function renderAccount(){
 function readSession(){
   try{ return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }catch(e){ return null; }
 }
+function forgetSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }   /* r12b：清掉存著的登入（clearSession、還原失敗共用） */
 function saveSession(data, fallbackExpiry){
   sessionToken = data.token;
   profile = data.profile;
@@ -1451,15 +1522,18 @@ function saveSession(data, fallbackExpiry){
   renderAccount();
 }
 function noteMemberItemsDropped(){
-  const note = $('sessionNote').textContent;
-  message('sessionNote', (note ? note + ' ' : '') + '登入才能訂的品項先從清單拿掉了。');
+  const note = $('sessionNote').textContent, text = '登入才能訂的品項先從清單拿掉了。';
+  if(note.indexOf(text) >= 0) return;                        /* r12c：同一句不重複 */
+  message('sessionNote', (note ? note + ' ' : '') + text);
 }
 function clearSession(note, keepStored){
-  if(!sessionToken && !restoringSession) return;
+  if(!sessionToken) return;                                  /* r12b：還原登入期間 sessionToken 還是空的，失敗由 restoreLogin 處理 */
+  const stale = keepStored || storeStale();                  /* r12e：跨分頁登出，或存檔已被別頁更新：不把本頁的舊清單寫回 */
   sessionToken = ''; profile = null; memberCatalog = false;
+  memberItems = ''; ++memberItemsSeq;
   clearTimeout(expiryTimer);
   if(!keepStored){
-    try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+    forgetSession();
   }
   ++catalogSeq; ++calcSeq; calcRes = null;
   $('out').value = ''; $('lineBtn2').removeAttribute('href');
@@ -1468,10 +1542,10 @@ function clearSession(note, keepStored){
   fillProfile();
   renderAccount();
   message('sessionNote', note);
-  if(restoringSession){ setItems(cachedCatalog); return; }
   qNeedsLast3 = false;
   resetContactReminder(); showSimilar(false);
   useCatalog(cachedCatalog, true);
+  if(heldCart){ if(dropHeld()) noteMemberItemsDropped(); if(stale) adoptStore(); else save(); }   /* r12c：會員品項沒讀到就登出：擱著的原始項目不再保留，存檔和畫面一致 */
   syncCartQuote();
   const viewingQuote = curView === 'quote' && qToken;
   quoteGate(viewingQuote ? '請輸入手機末 3 碼查詢訂單進度。' : '');
@@ -1488,7 +1562,8 @@ function authFailed(data){
 }
 function showLogin(from){
   loginReturn = ['cart','quote','calc'].includes(from) ? from : 'list';
-  message('loginError', '');
+  message('loginError', lastLoginError);                     /* r12b：登入失敗時人已離開登入頁，回來時看得到最後一次的結果（看過一次就清掉） */
+  lastLoginError = '';
   show('login');
 }
 function leaveAccount(){
@@ -1500,36 +1575,54 @@ function leaveAccount(){
 function sessionReady(data){
   return data && data.ok && typeof data.token === 'string' && data.token && data.profile && typeof data.profile.pharmacy === 'string';
 }
-async function enterAccount(data){
-  if(sessionToken && sessionToken !== data.token) clearSession('');
-  saveSession(data);
+/* r12b：讀會員品項。讀完（套用品項、整理清單）之前，送單和金額都先擋住；讀不到可按「重新讀取品項」。
+   memberItemsSeq＋token 核對：換帳號、登出、重試之後，舊請求晚到的結果一律不採用。 */
+async function loadMemberItems(){
+  const token = sessionToken, seq = ++memberItemsSeq;
+  if(!token) return false;
+  memberItems = 'loading';
+  renderAccount(); syncCartQuote();
   const loaded = await refreshCatalog();
-  if(sessionToken !== data.token) return;
-  if(!loaded) message('sessionNote', '品項還沒讀到，請重新整理。');
+  if(seq !== memberItemsSeq || token !== sessionToken) return false;
+  memberItems = loaded ? '' : 'failed';
+  if(!loaded) message('sessionNote', MEMBER_ITEMS_FAILED);
+  else if($('sessionNote').textContent === MEMBER_ITEMS_FAILED) message('sessionNote', '');
+  renderAccount(); syncCartQuote();
+  return loaded;
+}
+function enterAccount(data){                                 /* 同步部分：換人、帶入帳號資料、回原畫面；回傳的 promise 等會員品項讀完 */
+  if(sessionToken && sessionToken !== data.token) clearSession('');
+  if(restoringSession) endRestore();                          /* 還原中改用手動登入：還原的結果作廢 */
+  saveSession(data);
+  const catalog = loadMemberItems();                          /* r12：先回原畫面（表單已帶入帳號資料），會員品項在背景讀，讀到再換 */
   leaveAccount();
+  return catalog;
 }
 async function login(event){
   event.preventDefault();
   const btn = $('loginSend');
   if(btn.disabled) return;
-  btn.disabled = true;
-  message('loginError', '');
+  btn.disabled = true; btn.textContent = '登入中…';                 /* r12：送出中看得出來；回應文字和上一次一樣時，也看得出是新的一次 */
+  message('loginError', ''); lastLoginError = '';
+  const fail = function(text){ message('loginError', text); if(curView !== 'login') lastLoginError = text; };
+  let entered = null;
   const body = {action:'login', identifier:$('loginIdentifier').value.trim(), password:$('loginPassword').value};
   $('loginPassword').value = '';
   try{
     const data = await api(body);
     if(data?.paused || data?.busy){
-      message('loginError', rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
+      fail(rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
       return;
     }
     if(!sessionReady(data)){
       // 後端缺少錯誤文案才用備援，分鐘數須與 Code.gs 的 CFG.LOGIN_LOCK_MIN 同步。
       const fallback = data?.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '帳號或密碼不對。';
-      message('loginError', rejectReason(data) || fallback);
+      fail(rejectReason(data) || fallback);
       return;
     }
-    await enterAccount(data);
-  }finally{ btn.disabled = false; }
+    entered = enterAccount(data);
+  }finally{ btn.disabled = false; btn.textContent = '登入'; }   /* r12b：登入請求一結束就放開按鈕，不等背景的會員品項 */
+  await entered;
 }
 function logout(){
   const token = sessionToken;
@@ -1628,10 +1721,13 @@ function formatDone(data, member, countFallback){
 function renderCartQuote(){
   const signedIn = !!sessionToken;
   const hasItems = !!count();
-  const display = signedIn && hasItems;
-  const text = cartPriceLoading ? '在算這張單的金額…' : cartPrice ? formatCartQuote(cartPrice) : cartPriceError || '金額還沒讀到，再查一次。';
-  message('cartQuoteNote', display ? [cartPriceNotice, text].filter(Boolean).join(' ') : '');
-  $('cartQuoteRetry').hidden = !display || cartPriceLoading || !!cartPrice || !!cartPriceError;
+  const gate = restoringSession ? RESTORING_TEXT : signedIn && memberItems === 'loading' ? MEMBER_ITEMS_LOADING : signedIn && memberItems === 'failed' ? MEMBER_ITEMS_FAILED : '';   /* r12b：身分或會員品項還沒確定 */
+  const missing = profileMissing();
+  const display = (signedIn || !!gate) && hasItems;
+  const text = gate || (cartPriceLoading ? '在算這張單的金額…' : cartPrice ? formatCartQuote(cartPrice) : cartPriceError || '金額還沒讀到，再查一次。');
+  message('cartQuoteNote', display ? [gate ? '' : cartPriceNotice, text].filter(Boolean).join(' ') : '');
+  message('profileBlock', signedIn && missing.length ? missingText(missing) : '');   /* r12b：帳號缺必填資料，送單前就說清楚 */
+  $('cartQuoteRetry').hidden = !display || !!gate || cartPriceLoading || !!cartPrice || !!cartPriceError;
   if(Array.isArray(cartPrice?.lines)){
     const prices = new Map(cartPrice.lines.map(function(line){ return [line.code, line.unitPrice]; }));
     $('lines').querySelectorAll('[data-quote-price]').forEach(function(el){
@@ -1642,11 +1738,11 @@ function renderCartQuote(){
   $('orderFlow').textContent = !signedIn ? '送出後我會用 LINE 或 Email 跟您確認報價。'
     : cartPrice?.pending.length ? '先送出訂單，需要另外報價的品項我會再跟您說。' : '看過清單和金額，就可以直接送出。';
   if(!sending) $('submitBtn').textContent = signedIn ? '確認送出' : '送出訂單';
-  $('submitBtn').disabled = sending || !hasItems || restoringSession || (signedIn && (!cartPrice || cartPriceLoading));
+  $('submitBtn').disabled = sending || !hasItems || !!gate || missing.length > 0 || (signedIn && (!cartPrice || cartPriceLoading));
 }
 function syncCartQuote(retry){
   const token = sessionToken, items = quoteItems();
-  const key = token && items.length ? JSON.stringify({token:token, items:items}) : '';
+  const key = token && items.length && !memberItems ? JSON.stringify({token:token, items:items}) : '';   /* r12b：會員品項還沒套用前不用舊品項表算金額 */
   if(key === cartPriceKey && !retry){ renderCartQuote(); return; }
   clearTimeout(cartPriceTimer);
   if(key !== cartPriceKey) cartPriceNotice = '';
@@ -1773,7 +1869,8 @@ function copy(text, noteEl, okMsg, fallbackEl){
   try{ navigator.clipboard.writeText(text).then(function(){ noteEl.textContent = okMsg; }, manual); }catch(e){ manual(); }
 }
 async function submit(withoutContact, force){
-  if(sending || restoringSession || (sessionToken && (!cartPrice || cartPriceLoading))) return;
+  if(sending || restoringSession || (sessionToken && (memberItems || !cartPrice || cartPriceLoading))) return;
+  if(profileMissing().length){ renderCartQuote(); $('profileBlock').scrollIntoView({block:'center'}); return; }   /* r12b：帳號缺必填資料，不送出去讓後端拒絕 */
   const heldSimilar = similarSnap;                           /* showSimilar(false) 會清掉，先留著比對這次確認是否還是同一份清單 */
   $('fail').hidden = true; showSimilar(false);
   /* r7：送出前再對一次最小訂購單位（正常操作到不了這裡；防品項表剛改、清單還沒整理的空檔）。不足的移出清單、在清單上方說明，這一次不送出 */
@@ -2299,9 +2396,15 @@ document.addEventListener('visibilitychange', function(){
   }
 });
 window.addEventListener('storage', function(e){
-  if(e.key === SESSION_KEY && sessionToken && readSession()?.token !== sessionToken) clearSession('已登出。', true);
+  if(e.key !== SESSION_KEY) return;
+  if(restoringSession){                                      /* r12c：還原確認途中另一分頁登出或換帳號：這次確認作廢，別頁剛存的登入原封不動 */
+    if(readSession()?.token !== restoreToken) abandonRestore('已登出。');
+    return;
+  }
+  if(sessionToken && readSession()?.token !== sessionToken) clearSession('已登出。', true);
 });
 $('again').addEventListener('click', function(){ show('list'); });
+$('catalogRetry').addEventListener('click', function(){ loadMemberItems(); });
 $('textBack').addEventListener('click', function(){ show('cart'); });
 $('toText').addEventListener('click', showText);
 $('form').addEventListener('submit', function(e){ e.preventDefault(); submit(); });
@@ -2317,6 +2420,7 @@ $('form').addEventListener('input', function(e){
   if(f) f.classList.remove('bad');
   if((e.target.id === 'i-line' || e.target.id === 'i-email') && e.target.value.trim()) resetContactReminder();
   if(e.target.id === 'i-pharmacy' || e.target.id === 'i-phone') showSimilar(false);   /* 比對條件改了：先前的確認作廢 */
+  if(e.target.id === 'i-address' && restoringSession) restoreAddress = true;   /* r12c：還原確認期間明確改了地址 */
   save();
 });
 $('d-post').addEventListener('change', function(){ syncDelivery(); save(); });
@@ -2353,37 +2457,72 @@ $('copyNo').addEventListener('click', function(){ copy($('ono').textContent, $('
 $('copyText').addEventListener('click', function(){ copy($('out').value, $('textNote'), '已複製，請貼到 LINE 傳給' + SHOP_NAME + '。', $('out')); });
 
 try{ history.scrollRestoration = 'manual'; }catch(e){}       /* 關彈窗會退一步瀏覽紀錄：捲動位置由這個頁面自己管 */
+/* r12b：重新整理還原登入時不擋整頁。清單、購物車照常可用；帳號欄位、會員價、送單在 me 確認前先擋（顯示「正在確認登入…」）。
+   設定密碼連結、報價連結的路由仍等確認完再走（這兩條和登入身分綁在一起，維持原本做法）。 */
+function endRestore(){
+  restoringSession = false; restoreToken = ''; ++restoreSeq; $('loginSend').disabled = false;   /* r12c：序號 +1，還沒回來的 me 一律作廢 */
+  renderProfileHints(); renderAccount();
+}
+function restoreAsGuest(note, crossTab){                     /* 還原沒成功（失敗或作廢）：回訪客。帳號資料從沒帶進表單，畫面上是訪客草稿；擱著的會員品項拿掉並提示 */
+  message('sessionNote', note);
+  if(dropHeld()) noteMemberItemsDropped();
+  if(crossTab || storeStale()) adoptStore(); else save();     /* r12e：別頁改過登入或存檔：採用最新共用清單，不寫回本頁舊清單／草稿／單號識別 */
+  if(curView === 'list'){ renderList(); renderBar(); }
+  if(curView === 'cart') renderLines(); else syncCartQuote();
+}
+function abandonRestore(note){                               /* r12c：另一分頁改了登入存檔：不碰存檔，這一頁回訪客 */
+  endRestore();
+  restoreAsGuest(note, true);
+}
+async function restoreLogin(saved){
+  const seq = restoreSeq;
+  const data = await api({action:'me', token:saved.token}, saved.token);
+  if(!restoringSession || seq !== restoreSeq) return;        /* 確認期間已經手動登入，或另一分頁登出／換帳號：這個回應作廢 */
+  if(readSession()?.token !== saved.token){ abandonRestore('已登出。'); return; }   /* r12c：沒收到 storage 事件也要核對：登入存檔已不是這個 token，就不寫回舊身分、也不清掉別頁的新登入 */
+  const address = restoreAddress ? $('i-address').value : null;
+  endRestore();
+  if(data.ok && data.profile){
+    saveSession({token:saved.token, profile:data.profile, expires:data.expires}, saved.expires);
+    if(address !== null) $('i-address').value = address;      /* r12c：確認期間使用者明確改過的地址，不被帳號資料蓋掉（地址本來就可自己改） */
+    renderCartQuote();
+    await loadMemberItems();
+    return;
+  }
+  if(!data.network) forgetSession();
+  restoreAsGuest(rejectReason(data) || SIGN_IN_TEXT);
+}
 async function init(){
   loadCatalog(); load(false); calcLoad(); syncReceipt();
   const params = new URLSearchParams(location.search), code = params.get('activate'), q = params.get('q') || '';
   const saved = readSession();
-  if(saved && saved.token){
-    restoringSession = true;
-    show('login'); message('sessionNote', '正在確認登入…');
+  const expired = !!(saved && saved.token && saved.expires && saved.expires <= Date.now());
+  if(saved && saved.token && !expired){
+    restoringSession = true; restoreToken = saved.token; restoreAddress = false;
+    message('sessionNote', RESTORING_TEXT);
     $('loginSend').disabled = true;
-    sessionToken = saved.token;
-    if(saved.expires && saved.expires <= Date.now()) clearSession(SIGN_IN_TEXT);
-    if(sessionToken){
-      const data = await api({action:'me', token:saved.token}, saved.token);
-      if(data.ok && data.profile && sessionToken === saved.token){
-        saveSession({token:saved.token, profile:data.profile, expires:data.expires}, saved.expires);
-        if(!await refreshCatalog() && sessionToken) message('sessionNote', '品項還沒讀到，重新整理再試一次。');
-      }else if(sessionToken) clearSession(rejectReason(data) || SIGN_IN_TEXT, !!data.network);
-    }
-    restoringSession = false; $('loginSend').disabled = false;
+  }else if(expired){
+    forgetSession();
+    message('sessionNote', SIGN_IN_TEXT);
   }
-  const missingItem = load(true);
+  const missingItem = load(true);                            /* 還原中：目前品項表找不到的品項先擱著（heldCart），確認後再決定 */
   const pruned = pruneCart();
-  if(saved?.token && !sessionToken && missingItem) noteMemberItemsDropped();
-  if(pruned || (saved?.token && !sessionToken && missingItem)) save();
-  renderCats();
-  if(code !== null){
-    params.delete('activate');
-    const search = params.toString();
-    if(pageUrl()) history.replaceState(null, '', pageUrl() + (search ? '?' + search : ''));
-    checkActivation(code);
-  }else if(/^[A-Za-z0-9]{16,80}$/.test(q)) startQuote(q);
-  else show('list');
+  snapHeld();                                                /* r12c：記下還原當下畫面上的樣子，之後才分得出哪些是使用者明確的增刪改 */
+  if(expired && missingItem) noteMemberItemsDropped();
+  if(pruned || (expired && missingItem)) save();
+  renderCats(); renderProfileHints();
+  const route = function(){
+    if(code !== null){
+      params.delete('activate');
+      const search = params.toString();
+      if(pageUrl()) history.replaceState(null, '', pageUrl() + (search ? '?' + search : ''));
+      checkActivation(code);
+    }else if(/^[A-Za-z0-9]{16,80}$/.test(q)) startQuote(q);
+    else show('list');
+  };
+  const later = restoringSession && (code !== null || /^[A-Za-z0-9]{16,80}$/.test(q));
+  if(later) show('login'); else route();
+  if(restoringSession) await restoreLogin(saved);
+  if(later) route();
   if(!sessionToken) refreshCatalog();
 }
 init();
