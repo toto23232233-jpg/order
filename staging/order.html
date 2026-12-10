@@ -406,6 +406,11 @@ html{scroll-padding-top:var(--stg-h)}
 .pwsteps ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .pwsteps li{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px}
 .pwsteps li b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:var(--on);font-size:13px;line-height:22px;text-align:center}
+/* r14 改密碼入口：跟「已登入：○○」同一條，靠右一顆小按鈕 */
+.acct{display:flex;align-items:center}
+.acct:has(:not([hidden])){background:var(--sel)}
+.acct .account-note{flex:1;min-width:0}
+.acct-pw{flex:none;min-height:40px;margin:2px var(--pad) 2px auto;padding:0 10px;border:1px solid var(--edge-g);border-radius:8px;background:var(--card);color:var(--green);font-size:14px;font-weight:700}
 body{padding-top:var(--stg-h)}
 .tools{top:var(--stg-h)}
 .ov,.zoom{top:var(--stg-h)}
@@ -422,14 +427,14 @@ body{padding-top:var(--stg-h)}
     <button class="haccount" id="loginBtn" type="button">登入</button>
     <button class="haccount" id="logoutBtn" type="button" hidden>登出</button>
   </header>
-  <p class="account-note" id="accountName" hidden></p>
+  <div class="acct"><p class="account-note" id="accountName" hidden></p><button class="acct-pw" id="pwOpen" type="button" hidden>改密碼</button></div>
   <p class="account-note" id="sessionNote" role="status" hidden></p>
   <p class="account-note" id="catalogRetryBox" hidden><button class="sub" id="catalogRetry" type="button">重新讀取品項</button></p>
 
   <section id="v-login" hidden>
     <div class="pad stack">
       <form id="loginForm" class="card stack" method="post">
-        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="loginIdHelp" required><p class="help" id="loginIdHelp">請填申請時的 Email。電話要先開通電話登入才能用。</p></div>
         <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" aria-describedby="loginPwHelp" required><p class="pwhint" id="loginPwHelp"><strong>請填您自己設定的密碼。</strong>還沒設定？請找永聖中藥房的設密碼信。</p></div>
         <p class="alert" id="loginError" role="alert" hidden></p>
         <button class="main" id="loginSend" type="submit">登入</button>
@@ -456,11 +461,11 @@ body{padding-top:var(--stg-h)}
         <p>通過後會寄信給您，請點信裡的連結<strong>自己設定密碼</strong>（找不到信，先看垃圾郵件）。</p>
         <ol aria-label="開通三步驟">
           <li><b aria-hidden="true">1</b><span>收信：永聖中藥房的設密碼信</span></li>
-          <li><b aria-hidden="true">2</b><span>點信裡的連結，設一組自己的密碼</span></li>
+          <li><b aria-hidden="true">2</b><span>點信裡的連結，設一組自己的密碼（連結 3 天內有效、只能用一次）</span></li>
           <li><b aria-hidden="true">3</b><span>登入：填 Email＋自己設的密碼</span></li>
         </ol>
       </div>
-      <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+      <p class="help">有問題請用 LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
       <button class="sub" id="applyLogin" type="button">回登入</button>
     </div>
   </section>
@@ -474,6 +479,19 @@ body{padding-top:var(--stg-h)}
         <button class="main" id="activateSend" type="submit">設定密碼</button>
       </form>
       <button class="sub" id="activateLogin" type="button">去登入</button>
+    </div>
+  </section>
+  <section id="v-password" hidden>
+    <div class="pad stack">
+      <p class="pwhint" id="pwHelp">新密碼至少 8 碼，避開電話號碼和 Email。改好後，<strong>其他手機或電腦的登入會一起登出</strong>，這台保持登入。</p>
+      <form id="pwForm" class="card stack">
+        <div class="field"><label for="pwCurrent">目前的密碼</label><input id="pwCurrent" type="password" maxlength="100" autocomplete="current-password" required></div>
+        <div class="field"><label for="pwNew">新密碼（至少 8 碼）</label><input id="pwNew" type="password" minlength="8" maxlength="100" autocomplete="new-password" aria-describedby="pwHelp" required></div>
+        <div class="field"><label for="pwAgain">新密碼再輸入一次</label><input id="pwAgain" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
+        <p class="alert" id="pwError" role="alert" hidden></p>
+        <button class="main" id="pwSend" type="submit">改密碼</button>
+      </form>
+      <p class="help">忘記目前的密碼：請用 LINE 聯絡嘉榮幫您重設。</p>
     </div>
   </section>
 
@@ -495,7 +513,7 @@ body{padding-top:var(--stg-h)}
       <div class="info" id="infoBox" hidden>
         <p>郵局寄送，週一到週四出貨；週五與國定假日不寄。想趕當週四寄出：請在<b>週四上午 11:00 前</b>下單，並在 <b>11:00 前於 LINE 回覆確認報價</b>。來不及確認的訂單，順延至下一個可出貨日。</p>
         <p>全品項可混搭，滿 $2,500 免運，未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p>
-        <p>可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+        <p>LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
       </div>
       <button class="tool" id="calcBtn" type="button"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="2"/><path d="M6.3 5.4h5.4M6.4 9h.1M9 9h.1M11.6 9h.1M6.4 12.3h.1M9 12.3h.1M11.6 12.3h.1"/></svg><span class="tt"><b>藥膳用量試算</b><small>依帖數整理建議訂購量</small></span><span class="arr" aria-hidden="true">›</span></button>
       <button class="lrow" id="lastOrderBtn" type="button" hidden><span id="lastOrderText">查看上次報價</span><span class="arr" aria-hidden="true">›</span></button>
@@ -551,7 +569,7 @@ body{padding-top:var(--stg-h)}
             <span class="err" id="err-email">Email 格式好像不對，沒有可以不填</span>
           </div>
           <p class="help" style="margin-top:8px">LINE 暱稱和 Email 只給嘉榮聯絡、寄報價用，不公開，也不會寄廣告。</p>
-          <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+          <p class="help">LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
           <div class="hr"></div>
           <p class="lab" id="l-delivery">配送方式</p>
           <label class="radio on" id="r-post"><input type="radio" name="delivery" id="d-post" value="郵局" checked><span>郵局寄送（週一至週四出貨）</span></label>
@@ -1484,7 +1502,7 @@ const RESTORING_FIELD_TEXT = '正在確認登入…確認後會帶入帳號資�
 const MEMBER_ITEMS_LOADING = '會員品項載入中…';
 const MEMBER_ITEMS_FAILED = '會員品項沒讀到，請按「重新讀取品項」再試一次；一直不行請重新整理。';
 const PROFILE_REQUIRED = {pharmacy:'藥局名稱', contact:'聯絡人', phone:'手機'};   /* 送單必填、只能由帳號資料提供的欄位（地址可自己改） */
-function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請聯絡嘉榮補上（LINE 搜尋 0973-379-225）。'; }
+function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請用 LINE 聯絡嘉榮補上。'; }
 function profileMissing(){                                   /* r12b：帳號資料裡空白的必填欄位名稱（只回欄名，不碰欄位內容） */
   if(!profile) return [];
   return Object.keys(PROFILE_REQUIRED).filter(function(k){ return !String(profile[k] || '').trim(); }).map(function(k){ return PROFILE_REQUIRED[k]; });
@@ -1529,10 +1547,11 @@ function renderProfileHints(){                               /* r12b：帳號缺
   });
 }
 function renderAccount(){
-  const accountView = ['login','apply','activate'].includes(curView);
+  const accountView = ['login','apply','activate','password'].includes(curView);
   $('loginBtn').hidden = !!sessionToken || accountView || restoringSession;
   $('catalogRetryBox').hidden = !sessionToken || memberItems !== 'failed';
   $('logoutBtn').hidden = !sessionToken || accountView;
+  $('pwOpen').hidden = !sessionToken || accountView || restoringSession;   /* r14：登入後才有「改密碼」 */
   $('guestShip').hidden = !!sessionToken;
   message('accountName', profile ? '已登入：' + profile.pharmacy : '');
 }
@@ -1585,6 +1604,7 @@ function clearSession(note, keepStored){
   }
   if(curView === 'calc') renderCalc();
   if(curView === 'text') show('cart');
+  if(curView === 'password') show('list');                  /* r14：改密碼途中被登出（別頁登出、登入失效）：回選購畫面 */
   refreshCatalog();
 }
 function authFailed(data){
@@ -1598,6 +1618,7 @@ function showLogin(from){
 }
 function leaveAccount(){
   if(curView === 'apply'){ show('login'); return; }
+  if(curView === 'password'){ if(pwReturn === 'quote' && qToken) show('quote'); else show(pwReturn); return; }
   if(curView === 'activate') activationCode = '';
   if(loginReturn === 'quote' && qToken){ show('quote'); if(qLast3) openQuote(); }
   else show(loginReturn);
@@ -1641,7 +1662,7 @@ async function login(event){
   try{
     const data = await api(body);
     if(data?.paused || data?.busy){
-      fail(rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
+      fail(rejectReason(data) || '登入暫時暫停，請先用 LINE 聯絡嘉榮。');
       return;
     }
     if(!sessionReady(data)){
@@ -1697,7 +1718,8 @@ async function checkActivation(code){
   const valid = data.ok && data.state === 'valid';
   const email = data.email;
   const hint = typeof email === 'string' && email.includes('*') ? 'Email ' + email + '。' : '';
-  message('activateNote', valid ? hint + '請自己設一組至少 8 碼的密碼，避開電話號碼和 Email。設好後，下次用申請時的 Email 和這組密碼登入。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
+  /* r14：「3 天」＝後端 CFG.LINK_HOURS 72 ÷ 24；改 LINK_HOURS 時這裡要一起改 */
+  message('activateNote', valid ? hint + '請自己設一組至少 8 碼的密碼，避開電話號碼和 Email。這個連結 3 天內有效，只能用一次。設好後，下次用申請時的 Email 和這組密碼登入。' :ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
   $('activateForm').hidden = !valid;
 }
 async function activate(event){
@@ -1719,6 +1741,56 @@ async function activate(event){
     showLogin();
     message('sessionNote', '密碼設好了，請用申請時的 Email 和剛設的密碼登入。');
   }finally{ btn.disabled = false; }
+}
+/* ================= r14：登入後自己改密碼（後端 changePassword；嘉榮 2026-12-10 16:13「登入後可以自己改密碼」） =================
+   成功：後端撤銷這個帳號全部登入，再發一個新 token 給這台 → 這台換成新 token、保持登入（帳號資料、表單、清單都不動）；
+   其他手機、電腦、分頁的舊 token 都失效。後端沒發新 token（relogin）→ 清掉登入，請他用新密碼登入。 */
+let pwReturn = 'list';
+function resetPwForm(){ $('pwForm').reset(); message('pwError', ''); }
+function openPassword(){
+  if(!sessionToken) return;
+  pwReturn = ['cart','quote','calc'].includes(curView) ? curView : 'list';
+  resetPwForm();
+  show('password');
+  $('pwCurrent').focus();
+}
+function rotateSession(token, expires){                      /* 只換 token 與到期時間；不重新帶入帳號資料（不蓋掉表單上改過的地址） */
+  sessionToken = token;
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:token, expires:expires || 0})); }catch(e){}
+  clearTimeout(expiryTimer);
+  if(expires) expiryTimer = setTimeout(function(){ clearSession(SIGN_IN_TEXT); }, Math.max(0, expires - Date.now()));
+  if(memberItems === 'loading') loadMemberItems();           /* 舊 token 的會員品項請求回來會被作廢：用新 token 重讀 */
+  syncCartQuote();
+}
+async function changePassword(event){
+  event.preventDefault();
+  const btn = $('pwSend'), token = sessionToken;
+  if(btn.disabled || !token) return;
+  const current = $('pwCurrent').value, password = $('pwNew').value;
+  if(!current){ message('pwError', '請填目前的密碼。'); return; }
+  if(Array.from(password).length < 8){ message('pwError', '新密碼至少要 8 碼。'); return; }
+  if(password !== $('pwAgain').value){ message('pwError', '兩次輸入的新密碼不一樣。'); return; }
+  if(password === current){ message('pwError', '新密碼跟目前的密碼一樣，請換一組。'); return; }
+  btn.disabled = true; btn.textContent = '更改中…'; message('pwError', '');
+  try{
+    const data = await api({action:'changePassword', token:token, current:current, password:password}, token);
+    if(token !== sessionToken) return;                       /* 等待中被登出或換帳號（api 遇到登入失效會自己清掉登入） */
+    if(!data.ok){
+      if(data.network){ message('pwError', '連不上，不確定密碼有沒有改成。請重新整理頁面：如果被登出了，就是已經改好，請用新密碼登入。'); return; }
+      message('pwError', rejectReason(data) || (data.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '密碼沒改成，再試一次。'));
+      if(data.error === '目前的密碼不對。'){ $('pwCurrent').value = ''; $('pwCurrent').focus(); }
+      return;
+    }
+    resetPwForm();
+    if(typeof data.token === 'string' && /^[A-Za-z0-9]{40,128}$/.test(data.token)){
+      rotateSession(data.token, data.expires);
+      leaveAccount();
+      message('sessionNote', '密碼改好了。其他手機或電腦的登入已經登出，下次登入請用新密碼。');
+    }else{
+      clearSession(rejectReason(data) || '密碼改好了，請用新密碼重新登入。');
+      showLogin();
+    }
+  }finally{ btn.disabled = false; btn.textContent = '改密碼'; }
 }
 
 /* ================= 清單金額 ================= */
@@ -1796,10 +1868,11 @@ function syncCartQuote(retry){
 function show(view){
   if(curView === 'list') listY = window.scrollY;             /* 離開選購畫面時記住捲到哪裡 */
   const back = view === 'list' && (curView === 'cart' || curView === 'calc');
-  ['list','cart','done','text','quote','calc','login','apply','activate'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
-  const titles = {cart:'訂購清單', quote:'訂單報價', calc:'藥膳用量試算', login:'登入', apply:'申請帳號', activate:'設定密碼'};
+  if(curView === 'password' && view !== 'password') resetPwForm();   /* r14：離開改密碼畫面就清掉輸入的密碼 */
+  ['list','cart','done','text','quote','calc','login','apply','activate','password'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
+  const titles = {cart:'訂購清單', quote:'訂單報價', calc:'藥膳用量試算', login:'登入', apply:'申請帳號', activate:'設定密碼', password:'改密碼'};
   $('title').textContent = titles[view] || '藥局訂購';
-  $('backBtn').hidden = !['cart','calc','login','apply','activate'].includes(view);
+  $('backBtn').hidden = !['cart','calc','login','apply','activate','password'].includes(view);
   $('shopName').hidden = view !== 'list';
   curView = view;
   renderAccount();
@@ -2405,7 +2478,7 @@ $('q').addEventListener('input', function(e){ kw = e.target.value; $('qClear').h
 $('qClear').addEventListener('click', function(){ kw = ''; $('q').value = ''; $('qClear').hidden = true; renderCats(); renderList(); $('q').focus(); });
 $('openCart').addEventListener('click', function(){ show('cart'); });
 $('backBtn').addEventListener('click', function(){
-  if(['login','apply','activate'].includes(curView)) leaveAccount();
+  if(['login','apply','activate','password'].includes(curView)) leaveAccount();
   else show('list');
 });
 $('loginBtn').addEventListener('click', function(){ showLogin(curView); });
@@ -2419,6 +2492,8 @@ $('applyLogin').addEventListener('click', function(){ show('login'); });
 $('applyForm').addEventListener('submit', applyAccount);
 $('activateLogin').addEventListener('click', function(){ activationCode = ''; showLogin(); });
 $('activateForm').addEventListener('submit', activate);
+$('pwOpen').addEventListener('click', openPassword);
+$('pwForm').addEventListener('submit', changePassword);
 $('cartQuoteRetry').addEventListener('click', function(){ syncCartQuote(true); });
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible' && sessionToken && !restoringSession){
