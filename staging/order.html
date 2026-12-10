@@ -1861,21 +1861,12 @@ async function changePassword(event){
   if(password !== $('pwAgain').value){ message('pwError', '兩次輸入的新密碼不一樣。'); return; }
   if(password === current){ message('pwError', '新密碼跟目前的密碼一樣，請換一組。'); return; }
   btn.disabled = true; btn.textContent = '更改中…'; message('pwError', '');
+  const rid = pwRid();                                        /* R4：這次送出的識別碼；斷線時拿它問後端「這一次」的最終結果 */
   try{
-    const data = await api({action:'changePassword', token:token, current:current, password:password}, token);
+    const data = await api({action:'changePassword', token:token, current:current, password:password, rid:rid}, token);
     if(token !== sessionToken) return;                       /* 等待中被登出或換帳號（api 遇到登入失效會自己清掉登入） */
     if(!data.ok){
-      if(data.network){                                       /* 馬面複核 A2：後端是「先登出全部 → 再寫新密碼」，被登出不代表改好了，不能當成功 */
-        const chk = await api({action:'me', token:token});    /* 不帶 protectedToken：這裡自己判斷，不讓 api 自動清登入 */
-        if(token !== sessionToken) return;
-        if(chk.ok){ message('pwError', '連線中斷，密碼沒有改（目前的密碼仍有效）。請再試一次。'); return; }
-        if(chk.network){ message('pwError', '連不上，不確定密碼有沒有改成。網路恢復後請重新整理：如果還是登入狀態，就是沒改；如果被登出了，請先用新密碼登入，登入不了再用原本的密碼。'); return; }
-        const UNSURE = '連線中斷，不確定密碼有沒有改成。請先用新密碼登入；登入不了，再用原本的密碼。';
-        resetPwForm();
-        clearSession(UNSURE); lastLoginError = UNSURE;     /* 登入頁也看得到這句 */
-        showLogin();
-        return;
-      }
+      if(data.network || data.unsure === true){ await settlePwChange(token, rid); return; }   /* 馬面驗收 A2：結果不明時不能自己猜 */
       message('pwError', rejectReason(data) || (data.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '密碼沒改成，再試一次。'));
       if(data.error === '目前的密碼不對。'){ $('pwCurrent').value = ''; $('pwCurrent').focus(); }
       return;
@@ -1888,12 +1879,45 @@ async function changePassword(event){
     }else if(data.relogin === true){
       clearSession(rejectReason(data) || '密碼改好了，請用新密碼重新登入。');
       showLogin();
-    }else{                                                    /* ok 但沒有新登入、也沒說 relogin：不當成功 */
-      const UNSURE2 = '不確定密碼有沒有改成。請先用新密碼登入；登入不了，再用原本的密碼。';
-      clearSession(UNSURE2); lastLoginError = UNSURE2;
-      showLogin();
+    }else{                                                    /* ok 但沒有新登入、也沒說 relogin：不當成功，去問結果 */
+      await settlePwChange(token, rid);
     }
   }finally{ btn.disabled = false; btn.textContent = '改密碼'; }
+}
+/* R4（馬面驗收 A2 未過 1）：改密碼回應丟失或結果不明 → 問後端 pwChangeCheck。
+   後端在同一把鎖裡判斷：原請求還沒開始改 → 這次查詢把 rid 封住，遲到的原請求進來也不會改，所以「沒改」是確定的；
+   原請求已經開始改 → 比對密碼格，答案是最終結果。查不到（斷線、舊後端、無法判定）一律說「不確定」，不猜。 */
+function pwRid(){
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return Array.from(b, function(x){ return A[x % 62]; }).join('');
+}
+const PW_UNSURE = '連線不穩，不確定密碼有沒有改成。請先用新密碼登入；登入不了，再用原本的密碼。';
+async function settlePwChange(token, rid){
+  const chk = await api({action:'pwChangeCheck', token:token, rid:rid});   /* 不帶 protectedToken：這裡自己判斷，不讓 api 自動清登入 */
+  if(token !== sessionToken) return;
+  if(chk && chk.ok === true && chk.changed === true){
+    resetPwForm();
+    const T = '密碼已經改好了。其他手機或電腦的登入都已登出，請用新密碼登入。';
+    clearSession(T); lastLoginError = T;
+    showLogin();
+    return;
+  }
+  if(chk && chk.ok === true && chk.changed === false){
+    if(chk.session === true){ message('pwError', '連線中斷，密碼沒有改，原本的密碼仍有效。請再按一次「改密碼」。'); return; }
+    resetPwForm();
+    const T = '連線中斷，密碼沒有改，原本的密碼仍有效。請用原本的密碼重新登入。';
+    clearSession(T); lastLoginError = T;
+    showLogin();
+    return;
+  }
+  if(chk && chk.network){                                     /* 連查詢都送不出去：不清登入，也不說有沒有改 */
+    message('pwError', '連不上，不確定密碼有沒有改成。網路恢復後請重新整理頁面；如果被登出了，請先用新密碼登入，登入不了再用原本的密碼。');
+    return;
+  }
+  resetPwForm();
+  clearSession(PW_UNSURE); lastLoginError = PW_UNSURE;       /* 登入頁也看得到這句 */
+  showLogin();
 }
 
 /* ================= 清單金額 ================= */
