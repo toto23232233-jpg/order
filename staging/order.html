@@ -390,8 +390,23 @@ details.rule[open] summary{text-decoration:none}
 .cart-price{color:var(--green);margin-top:4px}
 @media (max-width:359px){.hd:has(.haccount:not([hidden])) .shop{display:none}}
 </style>
+<style>
+/* 測試版提醒橫幅（嘉榮 2026-12-10 核可）：只加在 staging，固定在最上方，所有頁面狀態都看得到。
+   固定兩行、高度固定（14px 字、20px 行高、上下各 6px），320px 寬也不換第三行；body、黏頂搜尋列、彈窗一起往下推同樣高度。 */
+:root{--stg-h:calc(52px + env(safe-area-inset-top))}
+.stg-banner{position:fixed;top:0;left:0;right:0;z-index:100;height:var(--stg-h);margin:0;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#B3261E;color:#FFFFFF;font-size:14px;line-height:20px;font-weight:700;text-align:center;overflow:hidden}
+.stg-banner span{display:block;white-space:nowrap}
+.stg-banner a{color:#FFFFFF;text-decoration:underline;text-underline-offset:2px}
+.stg-banner a:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+html{scroll-padding-top:var(--stg-h)}
+body{padding-top:var(--stg-h)}
+.tools{top:var(--stg-h)}
+.ov,.zoom{top:var(--stg-h)}
+.ov .panel{max-height:calc(92vh - var(--stg-h));max-height:calc(92dvh - var(--stg-h))}
+</style>
 </head>
 <body>
+<div class="stg-banner" role="alert"><span>⚠️ 這是測試版，請勿在此申請帳號或下單。</span><span>藥局請改用正式訂購網：<a href="https://toto23232233-jpg.github.io/order/order.html">前往正式訂購網</a></span></div>
 <div class="wrap" id="wrap">
   <header class="hd">
     <button class="hback" id="backBtn" type="button" hidden>‹ 返回</button>
