@@ -399,6 +399,13 @@ details.rule[open] summary{text-decoration:none}
 .stg-banner a{color:#FFFFFF;text-decoration:underline;text-underline-offset:2px}
 .stg-banner a:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
 html{scroll-padding-top:var(--stg-h)}
+/* 設密碼／登入提醒（staging pw hints，嘉榮 2026-12-10 15:27「讓牛馬們去優化」）：申請完成三步卡、登入密碼欄提示 */
+.pwhint{margin:0;padding:8px 10px;border-radius:8px;background:var(--tip);color:var(--tip-ink);font-size:14px;line-height:21px}
+.pwhint strong{font-weight:700}
+.pwsteps .okline{font-size:16px;line-height:24px}
+.pwsteps ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pwsteps li{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px}
+.pwsteps li b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:var(--on);font-size:13px;line-height:22px;text-align:center}
 body{padding-top:var(--stg-h)}
 .tools{top:var(--stg-h)}
 .ov,.zoom{top:var(--stg-h)}
@@ -423,7 +430,7 @@ body{padding-top:var(--stg-h)}
     <div class="pad stack">
       <form id="loginForm" class="card stack" method="post">
         <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" required></div>
+        <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" aria-describedby="loginPwHelp" required><p class="pwhint" id="loginPwHelp"><strong>請填您自己設定的密碼。</strong>還沒設定？請找永聖中藥房的設密碼信。</p></div>
         <p class="alert" id="loginError" role="alert" hidden></p>
         <button class="main" id="loginSend" type="submit">登入</button>
       </form>
@@ -444,7 +451,15 @@ body{padding-top:var(--stg-h)}
         <p class="alert" id="applyError" role="alert" hidden></p>
         <button class="main" id="applySend" type="submit">送出申請</button>
       </form>
-      <p class="tipbox" id="applyDone" role="status" hidden>收到申請了，我看過後會寄信給您。</p>
+      <div class="tipbox pwsteps" id="applyDone" role="status" hidden>
+        <p class="okline">已收到申請。</p>
+        <p>通過後會寄信給您，請點信裡的連結<strong>自己設定密碼</strong>（找不到信，先看垃圾郵件）。</p>
+        <ol aria-label="開通三步驟">
+          <li><b aria-hidden="true">1</b><span>收信：永聖中藥房的設密碼信</span></li>
+          <li><b aria-hidden="true">2</b><span>點信裡的連結，設一組自己的密碼</span></li>
+          <li><b aria-hidden="true">3</b><span>登入：填 Email＋自己設的密碼</span></li>
+        </ol>
+      </div>
       <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
       <button class="sub" id="applyLogin" type="button">回登入</button>
     </div>
@@ -1682,7 +1697,7 @@ async function checkActivation(code){
   const valid = data.ok && data.state === 'valid';
   const email = data.email;
   const hint = typeof email === 'string' && email.includes('*') ? 'Email ' + email + '。' : '';
-  message('activateNote', valid ? hint + '請設定至少 8 碼的密碼。可用 Email 登入，電話登入視資料而定。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
+  message('activateNote', valid ? hint + '請自己設一組至少 8 碼的密碼，避開電話號碼和 Email。設好後，下次用申請時的 Email 和這組密碼登入。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
   $('activateForm').hidden = !valid;
 }
 async function activate(event){
@@ -1702,7 +1717,7 @@ async function activate(event){
     activationCode = '';
     if(sessionReady(data)){ await enterAccount(data); return; }
     showLogin();
-    message('sessionNote', '密碼設好了，現在可以登入。');
+    message('sessionNote', '密碼設好了，請用申請時的 Email 和剛設的密碼登入。');
   }finally{ btn.disabled = false; }
 }
 
