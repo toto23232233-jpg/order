@@ -470,7 +470,7 @@ body{padding-top:var(--stg-h)}
           <li><b aria-hidden="true">3</b><span>登入：填 Email＋自己設的密碼</span></li>
         </ol>
       </div>
-      <p class="help">有問題請用 LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
+      <p class="help">有問題請用 LINE 聯絡嘉榮。</p>
       <button class="sub" id="applyLogin" type="button">回登入</button>
     </div>
   </section>
@@ -517,8 +517,8 @@ body{padding-top:var(--stg-h)}
       <button class="lrow" id="infoBtn" type="button" aria-expanded="false" aria-controls="infoBox"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 8.2v4.3M9 5.4v.2"/></svg><span>出貨與運費說明</span><span class="arr" aria-hidden="true">▾</span></button>
       <div class="info" id="infoBox" hidden>
         <p>郵局寄送，週一到週四出貨；週五與國定假日不寄。想趕當週四寄出：請在<b>週四上午 11:00 前</b>下單，並在 <b>11:00 前於 LINE 回覆確認報價</b>。來不及確認的訂單，順延至下一個可出貨日。</p>
-        <p>全品項可混搭，滿 $2,500 免運，未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p>
-        <p>LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
+        <p>全品項可混搭，滿 $2,500 免運，未滿加收運費 $80，實際金額由我們在 LINE 回覆。整張單只有仙楂餅、仙楂丸時，不論金額都加收運費。</p>
+        <p>請用 LINE 聯絡嘉榮。</p>
       </div>
       <button class="tool" id="calcBtn" type="button"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="2"/><path d="M6.3 5.4h5.4M6.4 9h.1M9 9h.1M11.6 9h.1M6.4 12.3h.1M9 12.3h.1M11.6 12.3h.1"/></svg><span class="tt"><b>藥膳用量試算</b><small>依帖數整理建議訂購量</small></span><span class="arr" aria-hidden="true">›</span></button>
       <button class="lrow" id="lastOrderBtn" type="button" hidden><span id="lastOrderText">查看上次報價</span><span class="arr" aria-hidden="true">›</span></button>
@@ -575,7 +575,7 @@ body{padding-top:var(--stg-h)}
             <span class="err" id="err-email">Email 格式好像不對，沒有可以不填</span>
           </div>
           <p class="help" style="margin-top:8px">LINE 暱稱和 Email 只給嘉榮聯絡、寄報價用，不公開，也不會寄廣告。</p>
-          <p class="help">LINE 聯絡：<a href="https://line.me/R/ti/p/%40814achhk" target="_blank" rel="noopener">加「永聖中藥房」LINE 好友</a></p>
+          <p class="help">請用 LINE 聯絡嘉榮。</p>
           <div class="hr"></div>
           <p class="lab" id="l-delivery">配送方式</p>
           <label class="radio on" id="r-post"><input type="radio" name="delivery" id="d-post" value="郵局" checked><span>郵局寄送（週一至週四出貨）</span></label>
@@ -603,7 +603,7 @@ body{padding-top:var(--stg-h)}
           <section class="confirm">
             <h3>訂單確認方式</h3>
             <p id="orderFlow">送出後我會用 LINE 或 Email 跟您確認報價。</p>
-            <details class="rule" id="guestShip"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p></details>
+            <details class="rule" id="guestShip"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。整張單只有仙楂餅、仙楂丸時，不論金額都加收運費。</p></details>
             <p class="fine">付款方式請跟我洽詢。資料僅用於核對藥局、聯絡與寄送。</p>
           </section>
           <div class="alert" id="fail" role="alert" hidden>
@@ -793,7 +793,7 @@ const FALLBACK_ITEMS = [
  {"cat":"零嘴","code":"N05","name":"甘草橄欖","specs":["150 g","600 g"],"unit":"份","note":"彰化員林百果山特產"},
  {"cat":"零嘴","code":"N06","name":"化核橄欖","specs":["120 g","600 g"],"unit":"份","note":"彰化員林百果山特產"},
  {"cat":"零嘴","code":"N07","name":"仙楂餅","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化"},
- {"cat":"零嘴","code":"N08","name":"仙楂丸","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化"},
+ {"cat":"零嘴","code":"N08","name":"仙楂丸","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化","alias":"仙楂粒"},
  {"cat":"足浴・外用","code":"X01","name":"木｜青木·春和","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・清新草本 × 溫潤木質香・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"疲疲除 足浴包 泡腳 泡足 五行草本泡足","ing":"伸筋草、澤蘭、艾葉、紅花、芙蓉葉、桂枝、乾薑"},
  {"cat":"足浴・外用","code":"X02","name":"水｜玄水·冬靜","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・淡雅花香 × 柔和草本・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"好好眠 足浴包 泡腳 泡足 五行草本泡足","ing":"薰衣草、陳皮、青皮、艾葉、夜交藤、合歡皮"},
  {"cat":"足浴・外用","code":"X03","name":"火｜丹火·夏煦","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・濃郁草本 × 溫暖辛香・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"暖暖宮 足浴包 泡腳 泡足 五行草本泡足","ing":"益母草、雞血藤、丹參、紅花、乾薑、當歸尾"},
@@ -908,10 +908,12 @@ function catIcon(c, px){
   return c === '全部' ? '' : '<span class="ci" aria-hidden="true">●</span>';
 }
 const MAX_JIN = 10, MAX_QTY = 999;
-/* 大筆訂單（2026-12-10）：MAX_JIN 只管「份量鈕階梯」與藥帖試算的建議上限；訂購本身整斤最多 ORDER_MAX_JIN 斤（和後端收單 MAX_QTY 一致）。
-   超過 BIG_JIN 斤照常可以送出，清單頁提醒「嘉榮會再確認庫存與交期」。 */
-const ORDER_MAX_JIN = MAX_QTY, BIG_JIN = MAX_JIN;
-const BIG_TEXT = '大量訂購：超過 ' + BIG_JIN + ' 斤的品項照常送出，嘉榮會再確認庫存與交期。';
+/* 大筆訂單（2026-12-10）：MAX_JIN 只管「份量鈕階梯」與藥帖試算的建議上限；訂購本身整斤一項最多 ORDER_MAX_JIN 斤。
+   R3（嘉榮 12/10 16:57「100斤」）：ORDER_MAX_JIN = 100，和後端 CFG.MAX_JIN_ORDER 一致（後端 checkLine_ 也擋）。
+   超過 BIG_JIN 斤照一般訂單流程自動接單、不轉人工，清單頁只提醒上限與聯絡方式。 */
+const ORDER_MAX_JIN = 100, BIG_JIN = MAX_JIN;
+const MAX_JIN_TEXT = '單項最多 ' + ORDER_MAX_JIN + ' 斤，更多請用 LINE 聯絡嘉榮。';
+const BIG_TEXT = '大量訂購：超過 ' + BIG_JIN + ' 斤照一般訂單流程處理。' + MAX_JIN_TEXT;
 const SEND_TIMEOUT = 40000, SEND_TRIES = 2;   /* 送單：每次最多等 40 秒；沒有收到後端回答時自動再送一次（同一個識別碼，後端不會重複建單） */
 const ASK_SPEC = '洽詢', PENDING = '待報價', OTHER_SUB = '其他';
 /* 說明裡含這些字的片段當成警語或重要規格：列表上完整顯示、不截字。其餘片段在列表上只顯示摘要，完整內容在品項彈窗。 */
@@ -1175,12 +1177,13 @@ function setCount(it, n){
   if(n === 0) delete cart[it.code]; else cart[it.code] = {s: c ? c.s : (it.askOnly ? ASK_SPEC : it.specs[0]), n:n};
 }
 function setJin(it, v){                                     /* 直接打斤數（有「1斤」的秤重品項）：整數 1～ORDER_MAX_JIN；0 或空白＝移出清單。
-                                                               回傳 'changed'／'same'（同一個數字，重畫時瀏覽器可能再觸發一次 change）／'bad'（不合法，不改）／'min'（未滿最小訂購單位，不改） */
+                                                               回傳 'changed'／'same'（同一個數字，重畫時瀏覽器可能再觸發一次 change）／'bad'（不合法，不改）／'max'（超過 ORDER_MAX_JIN，不改）／'min'（未滿最小訂購單位，不改） */
   const t = String(v).trim();
   if(t === '' || /^0+$/.test(t)){ if(!cart[it.code]) return 'same'; delete cart[it.code]; return 'changed'; }
   if(!it.multi || !/^\d+$/.test(t)) return 'bad';           /* 只收阿拉伯數字：科學記號（2e1）、小數（2.5、21.0）、正負號一律不收 */
   const n = Number(t);
-  if(n < 1 || n > ORDER_MAX_JIN) return 'bad';
+  if(n < 1) return 'bad';
+  if(n > ORDER_MAX_JIN) return 'max';
   if(!minOK(it, JIN, n)) return 'min';
   const c = cart[it.code]; if(c && c.s === JIN && c.n === n) return 'same';
   cart[it.code] = {s:JIN, n:n}; return 'changed';
@@ -1191,7 +1194,7 @@ function setJin(it, v){                                     /* 直接打斤數�
 let qtyMsg = {code:'', text:''};
 function qtyHint(code){ return qtyMsg.code === code && qtyMsg.text ? '<div class="qtyerr" role="alert">' + esc(qtyMsg.text) + '</div>' : ''; }
 function qtyRange(it, jin){ return jin ? '請輸入 1～' + ORDER_MAX_JIN + ' 的整數斤數（0 或清空＝移出清單），數量沒有改。' : '請輸入 0～' + MAX_QTY + ' 的整數（0 或清空＝移出清單），數量沒有改。'; }
-function commitQty(input){                                  /* 把數量欄的值寫進清單（不重畫）。回傳 {code, r:'changed'|'same'|'bad'|'min'} 或 null */
+function commitQty(input){                                  /* 把數量欄的值寫進清單（不重畫）。回傳 {code, r:'changed'|'same'|'bad'|'max'|'min'} 或 null */
   const holder = input.closest('[data-code]'), code = holder ? holder.dataset.code : '', it = BY[code];
   if(!it || it.off) return null;
   const jin = input.dataset.k === 'jinnum', bad = !!(input.validity && input.validity.badInput), t = String(input.value).trim();
@@ -1202,6 +1205,7 @@ function commitQty(input){                                  /* 把數量欄的�
   else if(!/^\d+$/.test(t) || Number(t) > MAX_QTY) r = 'bad';
   else { const c = cart[code], n = Number(t); if(c && c.n === n) r = 'same'; else { setCount(it, n); r = cart[code] && cart[code].n === n ? 'changed' : 'bad'; } }
   if(r === 'bad') qtyMsg = {code:code, text:qtyRange(it, jin)};
+  else if(r === 'max') qtyMsg = {code:code, text:MAX_JIN_TEXT + '數量沒有改。'};
   else if(r === 'min') qtyMsg = {code:code, text:minText(it) + '，數量沒有改。'};
   else if(qtyMsg.code === code) qtyMsg = {code:'', text:''};
   if(r === 'changed') touchCart();
