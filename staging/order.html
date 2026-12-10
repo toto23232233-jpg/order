@@ -479,7 +479,7 @@ body{padding-top:var(--stg-h)}
       <p class="tipbox" id="activateNote" role="status">正在確認連結…</p>
       <form id="activateForm" class="card stack" hidden>
         <div class="field"><label for="activatePassword">新密碼（至少 8 碼）</label><input id="activatePassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></div>
-        <div class="field"><label for="activateAgain">再輸入一次</label><input id="activateAgain" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
+        <div class="field"><label for="activateAgain">再輸入一次</label><input id="activateAgain" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></div>
         <p class="alert" id="activateError" role="alert" hidden></p>
         <button class="main" id="activateSend" type="submit">設定密碼</button>
       </form>
@@ -1861,10 +1861,16 @@ async function changePassword(event){
   if(password !== $('pwAgain').value){ message('pwError', '兩次輸入的新密碼不一樣。'); return; }
   if(password === current){ message('pwError', '新密碼跟目前的密碼一樣，請換一組。'); return; }
   btn.disabled = true; btn.textContent = '更改中…'; message('pwError', '');
-  const rid = pwRid();                                        /* R4：這次送出的識別碼；斷線時拿它問後端「這一次」的最終結果 */
+  let rid = '', data = null;
   try{
-    const data = await api({action:'changePassword', token:token, current:current, password:password, rid:rid}, token);
-    if(token !== sessionToken) return;                       /* 等待中被登出或換帳號（api 遇到登入失效會自己清掉登入） */
+    for(let n = 0; ; n++){
+      rid = pwRid();                                          /* R4：這次送出的識別碼；斷線時拿它問後端「這一次」的最終結果（R5：帶發出時間） */
+      data = await api({action:'changePassword', token:token, current:current, password:password, rid:rid}, token);
+      if(token !== sessionToken) return;                     /* 等待中被登出或換帳號（api 遇到登入失效會自己清掉登入） */
+      /* R5：後端回 clock＝這次確定沒改（發出時間和伺服器差太多）。用後端時間校正一次，換新 rid 重送；再不行就顯示後端訊息 */
+      if(n === 0 && data && data.ok === false && data.clock === true && Number.isFinite(data.now)){ pwSkew = data.now - Date.now(); continue; }
+      break;
+    }
     if(!data.ok){
       if(data.network || data.unsure === true){ await settlePwChange(token, rid); return; }   /* 馬面驗收 A2：結果不明時不能自己猜 */
       message('pwError', rejectReason(data) || (data.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '密碼沒改成，再試一次。'));
@@ -1887,10 +1893,14 @@ async function changePassword(event){
 /* R4（馬面驗收 A2 未過 1）：改密碼回應丟失或結果不明 → 問後端 pwChangeCheck。
    後端在同一把鎖裡判斷：原請求還沒開始改 → 這次查詢把 rid 封住，遲到的原請求進來也不會改，所以「沒改」是確定的；
    原請求已經開始改 → 比對密碼格，答案是最終結果。查不到（斷線、舊後端、無法判定）一律說「不確定」，不猜。 */
+/* R5（馬面 R4 驗收 A2）：rid＝r5＋9 位 36 進位發出時間（這台時間＋pwSkew）＋32 位亂碼。
+   後端只接受發出 2 分鐘內的原請求，封住紀錄保留到這段時間過後，所以「沒改」在原請求可能執行的整段期間都成立。 */
+let pwSkew = 0;                                               /* 伺服器時間 − 這台時間（毫秒）；後端回 clock 時校正 */
 function pwRid(){
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(32);
   crypto.getRandomValues(b);
-  return Array.from(b, function(x){ return A[x % 62]; }).join('');
+  const ts = Math.max(0, Math.round(Date.now() + pwSkew)).toString(36);
+  return 'r5' + ('000000000' + ts).slice(-9) + Array.from(b, function(x){ return A[x % 62]; }).join('');
 }
 const PW_UNSURE = '連線不穩，不確定密碼有沒有改成。請先用新密碼登入；登入不了，再用原本的密碼。';
 async function settlePwChange(token, rid){
