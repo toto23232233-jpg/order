@@ -174,6 +174,10 @@ a,button,input,select,textarea,label,summary,[role="button"],
 .chip:active{background:var(--sel)}
 .chip[aria-pressed="true"]{background:var(--sel);border-color:var(--green);color:var(--green)}
 .chip[aria-pressed="true"]::before{visibility:visible}
+.jinbox{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;color:var(--ink)}
+.jinbox input{width:76px;min-height:40px;padding:0 8px;border:1px solid var(--ctl);border-radius:10px;font-size:16px;text-align:right;background:var(--card);color:var(--ink)}
+.jinbox.cartjin{flex:none;min-height:0;gap:2px;padding-right:8px;font-size:15px}.jinbox.cartjin span:first-child{display:none}.step .jinbox.cartjin input{width:56px;height:44px;min-height:0;border:0;padding:0;text-align:center;font-size:17px;font-weight:600;background:none}
+.bignote{flex-basis:100%;font-size:13px;line-height:19px;color:var(--tip-ink);background:var(--tip);border-radius:8px;padding:6px 10px}
 .chip.more{min-width:0;border:0;background:none;color:var(--green);padding:0 8px;gap:4px}   /* 「更多份量」：文字鈕＋向下箭頭，沒有框 */
 .chip.more::before{content:none}
 .chip.more::after{content:"▾";font-size:14px;line-height:1}
@@ -548,6 +552,7 @@ body{padding-top:var(--stg-h)}
       <section class="card"><h2 id="cartHead">已選 0 項</h2><p id="mtoCartLead" class="mto-info" hidden></p>
         <div class="tipbox" id="staleNote" role="status" style="margin-bottom:8px" hidden>這份清單在另一個分頁已經送出（或清空）了，這裡也一起清掉。要再訂請重新選。</div>
         <div class="tipbox" id="minNote" role="status" style="margin-bottom:8px" hidden></div>
+        <div class="tipbox" id="bigNote" role="status" style="margin-bottom:8px" hidden></div>
         <div id="lines"></div></section>
 
       <form id="form" novalidate class="stack">
@@ -902,6 +907,10 @@ function catIcon(c, px){
   return c === '全部' ? '' : '<span class="ci" aria-hidden="true">●</span>';
 }
 const MAX_JIN = 10, MAX_QTY = 999;
+/* 大筆訂單（2026-12-10）：MAX_JIN 只管「份量鈕階梯」與藥帖試算的建議上限；訂購本身整斤最多 ORDER_MAX_JIN 斤（和後端收單 MAX_QTY 一致）。
+   超過 BIG_JIN 斤照常可以送出，清單頁提醒「嘉榮會再確認庫存與交期」。 */
+const ORDER_MAX_JIN = MAX_QTY, BIG_JIN = MAX_JIN;
+const BIG_TEXT = '大量訂購：超過 ' + BIG_JIN + ' 斤的品項照常送出，嘉榮會再確認庫存與交期。';
 const SEND_TIMEOUT = 40000, SEND_TRIES = 2;   /* 送單：每次最多等 40 秒；沒有收到後端回答時自動再送一次（同一個識別碼，後端不會重複建單） */
 const ASK_SPEC = '洽詢', PENDING = '待報價', OTHER_SUB = '其他';
 /* 說明裡含這些字的片段當成警語或重要規格：列表上完整顯示、不截字。其餘片段在列表上只顯示摘要，完整內容在品項彈窗。 */
@@ -1082,7 +1091,7 @@ function load(includeCart){
 function restoreLine(code, c){                               /* 暫存清單的一筆放回清單（規則同 r7：規格、數量、最小訂購單位） */
   const it = BY[code], sp = c ? normSpec(c.s) : '';          /* 暫存清單裡的「一斤」當成「1斤」 */
   const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
-  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
+  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? ORDER_MAX_JIN : 1) : MAX_QTY) : 1;
   if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
   else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
 }
@@ -1151,6 +1160,9 @@ function ladder(it){
 }
 function stepWeight(it, dir){
   const L = ladder(it), c = cart[it.code];
+  if(c && c.s === JIN && it.multi && (c.n > MAX_JIN || (c.n === MAX_JIN && dir > 0))){   /* 超過階梯（10斤）之後：整斤一斤一斤加減，最多 ORDER_MAX_JIN 斤 */
+    const n = Math.min(c.n + dir, ORDER_MAX_JIN); if(minOK(it, JIN, n)) cart[it.code] = {s:JIN, n:n}; return;
+  }
   let i = c ? L.findIndex(function(x){ return x.s === c.s && x.n === c.n; }) : -1;
   i += dir;
   if(i < 0) delete cart[it.code]; else if(i < L.length) cart[it.code] = {s:L[i].s, n:L[i].n};
@@ -1161,6 +1173,15 @@ function setCount(it, n){
   const c = cart[it.code];                                   /* 已經選好的規格要留著（G22 小顆／大顆） */
   if(n === 0) delete cart[it.code]; else cart[it.code] = {s: c ? c.s : (it.askOnly ? ASK_SPEC : it.specs[0]), n:n};
 }
+function setJin(it, v){                                     /* 直接打斤數（有「1斤」的秤重品項）：整數 1～ORDER_MAX_JIN；0 或空白＝移出清單；其他值不改。回傳有沒有改 */
+  const t = String(v).trim();
+  if(t === '' || t === '0'){ if(!cart[it.code]) return false; delete cart[it.code]; return true; }
+  const n = Number(t);
+  if(!it.multi || !Number.isInteger(n) || n < 1 || n > ORDER_MAX_JIN || !minOK(it, JIN, n)) return false;
+  const c = cart[it.code]; if(c && c.s === JIN && c.n === n) return false;   /* 同一個數字：不算改動（重畫時瀏覽器可能再觸發一次 change） */
+  cart[it.code] = {s:JIN, n:n}; return true;
+}
+const jinInput = function(it, n, cls){ return '<label class="jinbox' + (cls || '') + '"><span>' + (cls ? '' : '其他斤數') + '</span><input data-k="jinnum" type="number" inputmode="numeric" min="1" max="' + ORDER_MAX_JIN + '" step="1" value="' + (n || '') + '" placeholder="例 30" aria-label="' + esc(it.name) + ' 直接輸入斤數"><span>斤</span></label>'; };
 function codeQty(it, c){                                   /* 訂單碼：秤重品項以「兩」計，1 錢 = 0.1 兩 */
   if(LIANG[c.s]) return LIANG[c.s] * c.n;
   const m = /^(\d+)\s*錢$/.exec(c.s); if(m) return Math.round(Number(m[1]) * c.n) / 10;
@@ -1241,6 +1262,8 @@ function chips(it){
     if(moreOpen[it.code] || big || !one.length){
       many.forEach(function(x){ h += chip('jin', 'data-n="' + x.n + '"', !!c && c.s === JIN && c.n === x.n, x.n + '斤'); });
       if(big && !many.some(function(x){ return x.n === c.n; })) h += chip('noop', '', true, c.n + '斤');
+      h += jinInput(it, c && c.s === JIN && c.n > 3 ? c.n : 0);   /* 大筆訂單：4 斤以上直接打數字（最多 ORDER_MAX_JIN 斤） */
+      if(c && c.s === JIN && c.n > BIG_JIN) h += '<div class="bignote">' + esc(BIG_TEXT) + '</div>';
     }else h += '<button type="button" class="chip more" data-k="more" aria-expanded="false">更多份量</button>';   /* 文字鈕；向下箭頭由 CSS 畫 */
   }
   return h;
@@ -1477,14 +1500,18 @@ function renderLines(){
   }else{
     $('lines').innerHTML = codes.map(function(code){
       const it = BY[code], c = cart[code];
-      const atMax = it.weight ? (c.s === JIN && it.multi ? c.n >= MAX_JIN : it.specs.indexOf(c.s) === it.specs.length - 1 && !it.multi) : c.n >= MAX_QTY;
+      const atMax = it.weight ? (c.s === JIN && it.multi ? c.n >= ORDER_MAX_JIN : it.specs.indexOf(c.s) === it.specs.length - 1 && !it.multi) : c.n >= MAX_QTY;
       const what = it.weight ? '份量' : '數量';
+      const jin = it.weight && it.multi && c.s === JIN ? jinInput(it, c.n, ' cartjin') : '';   /* 整斤品項：清單頁也可以直接改斤數 */
       return '<div class="line" data-code="' + code + '"><div class="nm2">' + esc(it.name) + (it.mto ? '<span class="pend">' + inquiryHTML(it) + '</span>' : it.pending ? '<span class="pend">' + PENDING + '</span>' : '') + '</div>' +
         '<div class="l2"><span class="sq" aria-live="polite">' + esc(lineDesc(it, c)) + (memberCatalog ? '<span class="price-list cart-price" data-quote-price="' + code + '">' + esc(unitPriceText(it, c.s)) + '</span>' : '') + '</span><div class="ops"><div class="step on' + (it.weight ? ' two' : '') + '"><button type="button" data-k="dec" aria-label="減少' + what + ' ' + esc(it.name) + '">−</button>' +
-        (it.weight ? '' : '<span class="n" aria-live="polite">' + c.n + '</span>') + '<button type="button" data-k="inc" aria-label="增加' + what + ' ' + esc(it.name) + '"' + (atMax ? ' disabled' : '') + '>＋</button></div>' +
+        (it.weight ? jin : '<span class="n" aria-live="polite">' + c.n + '</span>') + '<button type="button" data-k="inc" aria-label="增加' + what + ' ' + esc(it.name) + '"' + (atMax ? ' disabled' : '') + '>＋</button></div>' +
         '<button type="button" class="rmbtn" data-k="rm" aria-label="移除商品 ' + esc(it.name) + '" title="移除商品">' + TRASH + '</button></div></div></div>';
     }).join('');
   }
+  const big = codes.filter(function(code){ return BY[code].weight && cart[code].s === JIN && cart[code].n > BIG_JIN; });
+  $('bigNote').hidden = !big.length;
+  $('bigNote').textContent = big.length ? BIG_TEXT + '（' + big.map(function(code){ return BY[code].name + ' ' + cart[code].n + '斤'; }).join('、') + '）' : '';
   syncCartQuote();
   $('submitWhy').hidden = !!codes.length;
 }
@@ -2440,7 +2467,9 @@ $('list').addEventListener('click', function(e){
   refreshItem(r.code, r.focusSel); renderBar();
 });
 $('list').addEventListener('change', function(e){
-  if(redrawing || e.target.dataset.k !== 'num' || !e.target.isConnected) return;
+  if(redrawing || !e.target.isConnected) return;
+  if(e.target.dataset.k === 'jinnum'){ const code = e.target.closest('[data-code]').dataset.code; if(setJin(BY[code], e.target.value)) touchCart(); refreshItem(code); renderBar(); return; }
+  if(e.target.dataset.k !== 'num') return;
   const code = e.target.closest('[data-code]').dataset.code;
   setCount(BY[code], e.target.value); touchCart(); refreshItem(code); renderBar();
 });
@@ -2452,11 +2481,19 @@ $('detailBody').addEventListener('click', function(e){
   refreshItem(r.code); renderDetailBuy(r.focusSel); renderBar();   /* 彈窗、列表、清單用的是同一份狀態 */
 });
 $('detailBody').addEventListener('change', function(e){
-  if(redrawing || e.target.dataset.k !== 'num' || !e.target.isConnected || !BY[detailCode]) return;
+  if(redrawing || !e.target.isConnected || !BY[detailCode]) return;
+  if(e.target.dataset.k === 'jinnum'){ if(setJin(BY[detailCode], e.target.value)) touchCart(); refreshItem(detailCode); renderDetailBuy(); renderBar(); return; }
+  if(e.target.dataset.k !== 'num') return;
   setCount(BY[detailCode], e.target.value); touchCart(); refreshItem(detailCode); renderDetailBuy(); renderBar();
 });
+$('lines').addEventListener('change', function(e){
+  if(redrawing || e.target.dataset.k !== 'jinnum' || !e.target.isConnected) return;
+  const code = e.target.closest('[data-code]').dataset.code;
+  if(setJin(BY[code], e.target.value)) touchCart();
+  redrawing = true; renderLines(); redrawing = false; renderBar();
+});
 $('lines').addEventListener('click', function(e){
-  const b = e.target.closest('[data-k]'); if(!b) return;
+  const b = e.target.closest('[data-k]'); if(!b || b.dataset.k === 'jinnum') return;
   if(b.dataset.k === 'goList'){ show('list'); return; }
   const code = b.closest('[data-code]').dataset.code, it = BY[code], c = cart[code], k = b.dataset.k;
   if(k === 'rm') delete cart[code];
