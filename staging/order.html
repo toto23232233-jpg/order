@@ -1913,10 +1913,10 @@ async function settlePwChange(token, rid){
     showLogin();
     return;
   }
-  if(chk && chk.ok === true && chk.changed === false){
-    if(chk.session === true){ message('pwError', '連線中斷，密碼沒有改，原本的密碼仍有效。請再按一次「改密碼」。'); return; }
+  if(chk && chk.ok === true && chk.changed === false){        /* R6（馬面 R5）：查詢只回答「這一次」，不保證別的裝置沒改過 → 不說「原本的密碼仍有效」 */
+    if(chk.session === true){ message('pwError', '這次改密碼沒有生效，請再按一次「改密碼」；若在其他裝置改過，「目前的密碼」請填那組。'); return; }
     resetPwForm();
-    const T = '連線中斷，密碼沒有改，原本的密碼仍有效。請用原本的密碼重新登入。';
+    const T = '這次改密碼沒有生效，請用原本的密碼登入；若在其他裝置改過，請用那組。';
     clearSession(T); lastLoginError = T;
     showLogin();
     return;
