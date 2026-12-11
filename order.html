@@ -173,6 +173,11 @@ a,button,input,select,textarea,label,summary,[role="button"],
 .chip:active{background:var(--sel)}
 .chip[aria-pressed="true"]{background:var(--sel);border-color:var(--green);color:var(--green)}
 .chip[aria-pressed="true"]::before{visibility:visible}
+.jinbox{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;color:var(--ink)}
+.jinbox input{width:76px;min-height:40px;padding:0 8px;border:1px solid var(--ctl);border-radius:10px;font-size:16px;text-align:right;background:var(--card);color:var(--ink)}
+.jinbox.cartjin{flex:none;min-height:0;gap:2px;padding-right:8px;font-size:15px}.jinbox.cartjin span:first-child{display:none}.step .jinbox.cartjin input{width:56px;height:44px;min-height:0;border:0;padding:0;text-align:center;font-size:17px;font-weight:600;background:none}
+.qtyerr{flex-basis:100%;font-size:13px;line-height:19px;color:var(--bad,#b3261e);margin:2px 0 0}
+.bignote{flex-basis:100%;font-size:13px;line-height:19px;color:var(--tip-ink);background:var(--tip);border-radius:8px;padding:6px 10px}
 .chip.more{min-width:0;border:0;background:none;color:var(--green);padding:0 8px;gap:4px}   /* 「更多份量」：文字鈕＋向下箭頭，沒有框 */
 .chip.more::before{content:none}
 .chip.more::after{content:"▾";font-size:14px;line-height:1}
@@ -389,6 +394,20 @@ details.rule[open] summary{text-decoration:none}
 .cart-price{color:var(--green);margin-top:4px}
 @media (max-width:359px){.hd:has(.haccount:not([hidden])) .shop{display:none}}
 </style>
+<style>
+/* 設密碼／登入提醒（staging pw hints，嘉榮 2026-12-10 15:27「讓牛馬們去優化」）：申請完成三步卡、登入密碼欄提示 */
+.pwhint{margin:0;padding:8px 10px;border-radius:8px;background:var(--tip);color:var(--tip-ink);font-size:14px;line-height:21px}
+.pwhint strong{font-weight:700}
+.pwsteps .okline{font-size:16px;line-height:24px}
+.pwsteps ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pwsteps li{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:22px}
+.pwsteps li b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:var(--on);font-size:13px;line-height:22px;text-align:center}
+/* r14 改密碼入口：跟「已登入：○○」同一條，靠右一顆小按鈕 */
+.acct{display:flex;align-items:center}
+.acct:has(:not([hidden])){background:var(--sel)}
+.acct .account-note{flex:1;min-width:0}
+.acct-pw{flex:none;min-height:40px;margin:2px var(--pad) 2px auto;padding:0 10px;border:1px solid var(--edge-g);border-radius:8px;background:var(--card);color:var(--green);font-size:14px;font-weight:700}
+</style>
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -399,15 +418,15 @@ details.rule[open] summary{text-decoration:none}
     <button class="haccount" id="loginBtn" type="button">登入</button>
     <button class="haccount" id="logoutBtn" type="button" hidden>登出</button>
   </header>
-  <p class="account-note" id="accountName" hidden></p>
+  <div class="acct"><p class="account-note" id="accountName" hidden></p><button class="acct-pw" id="pwOpen" type="button" hidden>改密碼</button></div>
   <p class="account-note" id="sessionNote" role="status" hidden></p>
   <p class="account-note" id="catalogRetryBox" hidden><button class="sub" id="catalogRetry" type="button">重新讀取品項</button></p>
 
   <section id="v-login" hidden>
     <div class="pad stack">
       <form id="loginForm" class="card stack" method="post">
-        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password" required></div>
+        <div class="field"><label for="loginIdentifier">Email 或電話</label><input id="loginIdentifier" name="identifier" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="loginIdHelp" required><p class="help" id="loginIdHelp">請填申請時的 Email。電話要先開通電話登入才能用。</p></div>
+        <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" maxlength="200" autocomplete="current-password" aria-describedby="loginPwHelp" required><p class="pwhint" id="loginPwHelp"><strong>請填您自己設定的密碼。</strong>還沒設定？請找永聖中藥房的設密碼信。</p></div>
         <p class="alert" id="loginError" role="alert" hidden></p>
         <button class="main" id="loginSend" type="submit">登入</button>
       </form>
@@ -428,8 +447,16 @@ details.rule[open] summary{text-decoration:none}
         <p class="alert" id="applyError" role="alert" hidden></p>
         <button class="main" id="applySend" type="submit">送出申請</button>
       </form>
-      <p class="tipbox" id="applyDone" role="status" hidden>收到申請了，我看過後會寄信給您。</p>
-      <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+      <div class="tipbox pwsteps" id="applyDone" role="status" hidden>
+        <p class="okline">已收到申請。</p>
+        <p>通過後會寄信給您，請點信裡的連結<strong>自己設定密碼</strong>（找不到信，先看垃圾郵件）。</p>
+        <ol aria-label="開通三步驟">
+          <li><b aria-hidden="true">1</b><span>收信：永聖中藥房的設密碼信</span></li>
+          <li><b aria-hidden="true">2</b><span>點信裡的連結，設一組自己的密碼（連結 3 天內有效、只能用一次）</span></li>
+          <li><b aria-hidden="true">3</b><span>登入：填 Email＋自己設的密碼</span></li>
+        </ol>
+      </div>
+      <p class="help">有問題請用 LINE 聯絡嘉榮。</p>
       <button class="sub" id="applyLogin" type="button">回登入</button>
     </div>
   </section>
@@ -437,12 +464,25 @@ details.rule[open] summary{text-decoration:none}
     <div class="pad stack">
       <p class="tipbox" id="activateNote" role="status">正在確認連結…</p>
       <form id="activateForm" class="card stack" hidden>
-        <div class="field"><label for="activatePassword">新密碼（至少 8 碼）</label><input id="activatePassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
-        <div class="field"><label for="activateAgain">再輸入一次</label><input id="activateAgain" type="password" minlength="8" maxlength="100" autocomplete="new-password" required></div>
+        <div class="field"><label for="activatePassword">新密碼（至少 8 碼）</label><input id="activatePassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></div>
+        <div class="field"><label for="activateAgain">再輸入一次</label><input id="activateAgain" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></div>
         <p class="alert" id="activateError" role="alert" hidden></p>
         <button class="main" id="activateSend" type="submit">設定密碼</button>
       </form>
       <button class="sub" id="activateLogin" type="button">去登入</button>
+    </div>
+  </section>
+  <section id="v-password" hidden>
+    <div class="pad stack">
+      <p class="pwhint" id="pwHelp">新密碼至少 8 碼，避開電話號碼和 Email。改好後，<strong>其他手機或電腦的登入會一起登出</strong>，這台保持登入。</p>
+      <form id="pwForm" class="card stack">
+        <div class="field"><label for="pwCurrent">目前的密碼</label><input id="pwCurrent" type="password" maxlength="200" autocomplete="current-password" required></div>
+        <div class="field"><label for="pwNew">新密碼（至少 8 碼）</label><input id="pwNew" type="password" minlength="8" maxlength="200" autocomplete="new-password" aria-describedby="pwHelp" required></div>
+        <div class="field"><label for="pwAgain">新密碼再輸入一次</label><input id="pwAgain" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></div>
+        <p class="alert" id="pwError" role="alert" hidden></p>
+        <button class="main" id="pwSend" type="submit">改密碼</button>
+      </form>
+      <p class="help">忘記目前的密碼：請用 LINE 聯絡嘉榮幫您重設。</p>
     </div>
   </section>
 
@@ -463,8 +503,8 @@ details.rule[open] summary{text-decoration:none}
       <button class="lrow" id="infoBtn" type="button" aria-expanded="false" aria-controls="infoBox"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M9 8.2v4.3M9 5.4v.2"/></svg><span>出貨與運費說明</span><span class="arr" aria-hidden="true">▾</span></button>
       <div class="info" id="infoBox" hidden>
         <p>郵局寄送，週一到週四出貨；週五與國定假日不寄。想趕當週四寄出：請在<b>週四上午 11:00 前</b>下單，並在 <b>11:00 前於 LINE 回覆確認報價</b>。來不及確認的訂單，順延至下一個可出貨日。</p>
-        <p>全品項可混搭，滿 $2,500 免運，未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p>
-        <p>可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+        <p>全品項可混搭，滿 $2,500 免運，未滿加收運費 $80，實際金額由我們在 LINE 回覆。整張單只有仙楂餅、仙楂丸時，不論金額都加收運費。</p>
+        <p>請用 LINE 聯絡嘉榮。</p>
       </div>
       <button class="tool" id="calcBtn" type="button"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2" width="11" height="14" rx="2"/><path d="M6.3 5.4h5.4M6.4 9h.1M9 9h.1M11.6 9h.1M6.4 12.3h.1M9 12.3h.1M11.6 12.3h.1"/></svg><span class="tt"><b>藥膳用量試算</b><small>依帖數整理建議訂購量</small></span><span class="arr" aria-hidden="true">›</span></button>
       <button class="lrow" id="lastOrderBtn" type="button" hidden><span id="lastOrderText">查看上次報價</span><span class="arr" aria-hidden="true">›</span></button>
@@ -499,6 +539,7 @@ details.rule[open] summary{text-decoration:none}
       <section class="card"><h2 id="cartHead">已選 0 項</h2><p id="mtoCartLead" class="mto-info" hidden></p>
         <div class="tipbox" id="staleNote" role="status" style="margin-bottom:8px" hidden>這份清單在另一個分頁已經送出（或清空）了，這裡也一起清掉。要再訂請重新選。</div>
         <div class="tipbox" id="minNote" role="status" style="margin-bottom:8px" hidden></div>
+        <div class="tipbox" id="bigNote" role="status" style="margin-bottom:8px" hidden></div>
         <div id="lines"></div></section>
 
       <form id="form" novalidate class="stack">
@@ -520,7 +561,7 @@ details.rule[open] summary{text-decoration:none}
             <span class="err" id="err-email">Email 格式好像不對，沒有可以不填</span>
           </div>
           <p class="help" style="margin-top:8px">LINE 暱稱和 Email 只給嘉榮聯絡、寄報價用，不公開，也不會寄廣告。</p>
-          <p class="help">可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。</p>
+          <p class="help">請用 LINE 聯絡嘉榮。</p>
           <div class="hr"></div>
           <p class="lab" id="l-delivery">配送方式</p>
           <label class="radio on" id="r-post"><input type="radio" name="delivery" id="d-post" value="郵局" checked><span>郵局寄送（週一至週四出貨）</span></label>
@@ -548,7 +589,7 @@ details.rule[open] summary{text-decoration:none}
           <section class="confirm">
             <h3>訂單確認方式</h3>
             <p id="orderFlow">送出後我會用 LINE 或 Email 跟您確認報價。</p>
-            <details class="rule" id="guestShip"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。</p></details>
+            <details class="rule" id="guestShip"><summary>運費怎麼算</summary><p>全品項可混搭，滿 $2,500 免運；未滿加收運費 $80，實際金額由我們在 LINE 回覆。整張單只有仙楂餅、仙楂丸時，不論金額都加收運費。</p></details>
             <p class="fine">付款方式請跟我洽詢。資料僅用於核對藥局、聯絡與寄送。</p>
           </section>
           <div class="alert" id="fail" role="alert" hidden>
@@ -738,7 +779,7 @@ const FALLBACK_ITEMS = [
  {"cat":"零嘴","code":"N05","name":"甘草橄欖","specs":["150 g","600 g"],"unit":"份","note":"彰化員林百果山特產"},
  {"cat":"零嘴","code":"N06","name":"化核橄欖","specs":["120 g","600 g"],"unit":"份","note":"彰化員林百果山特產"},
  {"cat":"零嘴","code":"N07","name":"仙楂餅","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化"},
- {"cat":"零嘴","code":"N08","name":"仙楂丸","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化"},
+ {"cat":"零嘴","code":"N08","name":"仙楂丸","specs":["1斤"],"unit":"斤","note":"以斤計・幫助消化","alias":"仙楂粒"},
  {"cat":"足浴・外用","code":"X01","name":"木｜青木·春和","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・清新草本 × 溫潤木質香・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"疲疲除 足浴包 泡腳 泡足 五行草本泡足","ing":"伸筋草、澤蘭、艾葉、紅花、芙蓉葉、桂枝、乾薑"},
  {"cat":"足浴・外用","code":"X02","name":"水｜玄水·冬靜","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・淡雅花香 × 柔和草本・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"好好眠 足浴包 泡腳 泡足 五行草本泡足","ing":"薰衣草、陳皮、青皮、艾葉、夜交藤、合歡皮"},
  {"cat":"足浴・外用","code":"X03","name":"火｜丹火·夏煦","specs":["1 袋"],"unit":"袋","note":"五行草本泡足・每袋 6 小包、每小包 20 g・濃郁草本 × 溫暖辛香・僅供外用；足部有傷口、皮膚炎或感染時請勿使用；特殊族群使用前請先諮詢藥師或醫療專業人員","alias":"暖暖宮 足浴包 泡腳 泡足 五行草本泡足","ing":"益母草、雞血藤、丹參、紅花、乾薑、當歸尾"},
@@ -853,6 +894,12 @@ function catIcon(c, px){
   return c === '全部' ? '' : '<span class="ci" aria-hidden="true">●</span>';
 }
 const MAX_JIN = 10, MAX_QTY = 999;
+/* 大筆訂單（2026-12-10）：MAX_JIN 只管「份量鈕階梯」與藥帖試算的建議上限；訂購本身整斤一項最多 ORDER_MAX_JIN 斤。
+   R3（嘉榮 12/10 16:57「100斤」）：ORDER_MAX_JIN = 100，和後端 CFG.MAX_JIN_ORDER 一致（後端 checkLine_ 也擋）。
+   超過 BIG_JIN 斤照一般訂單流程自動接單、不轉人工，清單頁只提醒上限與聯絡方式。 */
+const ORDER_MAX_JIN = 100, BIG_JIN = MAX_JIN;
+const MAX_JIN_TEXT = '單項最多 ' + ORDER_MAX_JIN + ' 斤，更多請用 LINE 聯絡嘉榮。';
+const BIG_TEXT = '大量訂購：超過 ' + BIG_JIN + ' 斤照一般訂單流程處理。' + MAX_JIN_TEXT;
 const SEND_TIMEOUT = 40000, SEND_TRIES = 2;   /* 送單：每次最多等 40 秒；沒有收到後端回答時自動再送一次（同一個識別碼，後端不會重複建單） */
 const ASK_SPEC = '洽詢', PENDING = '待報價', OTHER_SUB = '其他';
 /* 說明裡含這些字的片段當成警語或重要規格：列表上完整顯示、不截字。其餘片段在列表上只顯示摘要，完整內容在品項彈窗。 */
@@ -1033,7 +1080,7 @@ function load(includeCart){
 function restoreLine(code, c){                               /* 暫存清單的一筆放回清單（規則同 r7：規格、數量、最小訂購單位） */
   const it = BY[code], sp = c ? normSpec(c.s) : '';          /* 暫存清單裡的「一斤」當成「1斤」 */
   const ok = it && !it.off && c && specOK(it, sp) && c.n >= 1 && (!it.mto || Number.isInteger(Number(c.n)));
-  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? MAX_JIN : 1) : MAX_QTY) : 1;
+  const n = ok ? Math.min(Math.floor(c.n), it.weight ? (sp === JIN ? ORDER_MAX_JIN : 1) : MAX_QTY) : 1;
   if(ok && minOK(it, sp, n)) cart[code] = {s:sp, n:n};
   else if(it && !it.off && c && !minOK(it, sp, n)) noteLow(it, sp, n);   /* 暫存清單裡未滿最小訂購單位的份量（不管品項表把那個小規格下架了沒）：不放回清單，也不自動升規，清單頁會請客人重選 */
 }
@@ -1102,6 +1149,9 @@ function ladder(it){
 }
 function stepWeight(it, dir){
   const L = ladder(it), c = cart[it.code];
+  if(c && c.s === JIN && it.multi && (c.n > MAX_JIN || (c.n === MAX_JIN && dir > 0))){   /* 超過階梯（10斤）之後：整斤一斤一斤加減，最多 ORDER_MAX_JIN 斤 */
+    const n = Math.min(c.n + dir, ORDER_MAX_JIN); if(minOK(it, JIN, n)) cart[it.code] = {s:JIN, n:n}; return;
+  }
   let i = c ? L.findIndex(function(x){ return x.s === c.s && x.n === c.n; }) : -1;
   i += dir;
   if(i < 0) delete cart[it.code]; else if(i < L.length) cart[it.code] = {s:L[i].s, n:L[i].n};
@@ -1112,6 +1162,72 @@ function setCount(it, n){
   const c = cart[it.code];                                   /* 已經選好的規格要留著（G22 小顆／大顆） */
   if(n === 0) delete cart[it.code]; else cart[it.code] = {s: c ? c.s : (it.askOnly ? ASK_SPEC : it.specs[0]), n:n};
 }
+function setJin(it, v){                                     /* 直接打斤數（有「1斤」的秤重品項）：整數 1～ORDER_MAX_JIN；0 或空白＝移出清單。
+                                                               回傳 'changed'／'same'（同一個數字，重畫時瀏覽器可能再觸發一次 change）／'bad'（不合法，不改）／'max'（超過 ORDER_MAX_JIN，不改）／'min'（未滿最小訂購單位，不改） */
+  const t = String(v).trim();
+  if(t === '' || /^0+$/.test(t)){ if(!cart[it.code]) return 'same'; delete cart[it.code]; return 'changed'; }
+  if(!it.multi || !/^\d+$/.test(t)) return 'bad';           /* 只收阿拉伯數字：科學記號（2e1）、小數（2.5、21.0）、正負號一律不收 */
+  const n = Number(t);
+  if(n < 1) return 'bad';
+  if(n > ORDER_MAX_JIN) return 'max';
+  if(!minOK(it, JIN, n)) return 'min';
+  const c = cart[it.code]; if(c && c.s === JIN && c.n === n) return 'same';
+  cart[it.code] = {s:JIN, n:n}; return 'changed';
+}
+/* ---------- 2026-12-10 馬面複核 B1：數量輸入欄讀值 ----------
+   type=number 欄位打到一半（手機鍵盤的「-」「e」「.」等）時，value 是空字串但 validity.badInput 為真：那是「無效輸入」，不是「主動清空」。
+   無效：保留原數量、在欄位下方寫合法範圍；主動清空（value 空、badInput 假）或打 0：照舊移出清單。 */
+let qtyMsg = {code:'', text:''};
+function qtyHint(code){ return qtyMsg.code === code && qtyMsg.text ? '<div class="qtyerr" role="alert">' + esc(qtyMsg.text) + '</div>' : ''; }
+function qtyRange(it, jin){ return jin ? '請輸入 1～' + ORDER_MAX_JIN + ' 的整數斤數（0 或清空＝移出清單），數量沒有改。' : '請輸入 0～' + MAX_QTY + ' 的整數（0 或清空＝移出清單），數量沒有改。'; }
+function commitQty(input){                                  /* 把數量欄的值寫進清單（不重畫）。回傳 {code, r:'changed'|'same'|'bad'|'max'|'min'} 或 null */
+  const holder = input.closest('[data-code]'), code = holder ? holder.dataset.code : '', it = BY[code];
+  if(!it || it.off) return null;
+  const jin = input.dataset.k === 'jinnum', bad = !!(input.validity && input.validity.badInput), t = String(input.value).trim();
+  let r;
+  if(bad) r = 'bad';
+  else if(jin) r = setJin(it, t);
+  else if(t === '' || /^0+$/.test(t)){ r = cart[code] ? 'changed' : 'same'; if(r === 'changed') setCount(it, 0); }
+  else if(!/^\d+$/.test(t) || Number(t) > MAX_QTY) r = 'bad';
+  else { const c = cart[code], n = Number(t); if(c && c.n === n) r = 'same'; else { setCount(it, n); r = cart[code] && cart[code].n === n ? 'changed' : 'bad'; } }
+  if(r === 'bad') qtyMsg = {code:code, text:qtyRange(it, jin)};
+  else if(r === 'max') qtyMsg = {code:code, text:MAX_JIN_TEXT + '數量沒有改。'};
+  else if(r === 'min') qtyMsg = {code:code, text:minText(it) + '，數量沒有改。'};
+  else if(qtyMsg.code === code) qtyMsg = {code:'', text:''};
+  if(r === 'changed') touchCart();
+  input.dataset.done = input.value;                          /* 這個值已經處理過：之後同一個值的 change 不再重複處理 */
+  return {code:code, r:r};
+}
+/* ---------- 2026-12-10 馬面複核 B2：失焦造成的重畫延後到點擊之後 ----------
+   在數量欄打完字直接點同一列的「＋／−」：瀏覽器先送出欄位的 change，再送點擊。舊做法在 change 裡同步重畫整列，點擊就落在被換掉的按鈕上而被吃掉。
+   現在 change 只「立刻改清單」，畫面重畫排到點擊處理完（或手放開 350 ms 後）才做；點擊處理開頭也會先把還沒送出的數量欄寫進清單（iOS 點按鈕不一定會讓欄位失焦）。 */
+let pendingDraw = {}, pendingTimer = 0, pointerDown = false, pointerUpAt = 0;
+function deferDraw(key, fn){                                 /* 手還按著：等放開；剛放開（觸控的 change 在 touchend 之後才來）：等 350 ms 或點擊；鍵盤（Enter、Tab）：下一輪就畫 */
+  pendingDraw[key] = fn; clearTimeout(pendingTimer);
+  if(!pointerDown) pendingTimer = setTimeout(flushDraw, Date.now() - pointerUpAt < 400 ? 350 : 0);
+}
+function flushDraw(){
+  clearTimeout(pendingTimer);
+  const fns = pendingDraw; pendingDraw = {};
+  const keys = Object.keys(fns); if(!keys.length) return;
+  const a = document.activeElement, h = a && a.dataset && a.dataset.k && a.closest('[data-code]');
+  const want = h ? {box: a.closest('#lines') ? '#lines' : a.closest('#detailBody') ? '#detailBody' : '#list', code: h.dataset.code, k: a.dataset.k, s: a.dataset.s, n: a.dataset.n} : null;
+  keys.forEach(function(k){ fns[k](); });
+  if(want && !a.isConnected){                                /* 重畫換掉了有焦點的元素：把焦點放回新畫面上對應的那一個 */
+    const sel = want.box + ' [data-code="' + want.code + '"] [data-k="' + want.k + '"]' + (want.s ? '[data-s="' + CSS.escape(want.s) + '"]' : '') + (want.n ? '[data-n="' + want.n + '"]' : '');
+    const f = document.querySelector(sel); if(f && !f.disabled) f.focus({preventScroll:true});
+  }
+}
+function commitActiveQty(){                                 /* 點擊處理前：還有焦點、值還沒處理過的數量欄先寫進清單。回傳有沒有寫 */
+  const a = document.activeElement;
+  if(!a || a.tagName !== 'INPUT' || (a.dataset.k !== 'num' && a.dataset.k !== 'jinnum') || !a.isConnected) return false;
+  if(a.dataset.done === a.value && !(a.validity && a.validity.badInput)) return false;
+  if(!a.closest('#list, #detailBody, #lines')) return false;
+  return !!commitQty(a);
+}
+document.addEventListener('pointerdown', function(){ pointerDown = true; clearTimeout(pendingTimer); }, true);
+['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ pointerDown = false; pointerUpAt = Date.now(); if(Object.keys(pendingDraw).length){ clearTimeout(pendingTimer); pendingTimer = setTimeout(flushDraw, 350); } }, true); });
+const jinInput = function(it, n, cls){ return '<label class="jinbox' + (cls || '') + '"><span>' + (cls ? '' : '其他斤數') + '</span><input data-k="jinnum" type="number" inputmode="numeric" min="1" max="' + ORDER_MAX_JIN + '" step="1" value="' + (n || '') + '" data-done="' + (n || '') + '" placeholder="例 30" aria-label="' + esc(it.name) + ' 直接輸入斤數（1～' + ORDER_MAX_JIN + ' 的整數）"><span>斤</span></label>'; };
 function codeQty(it, c){                                   /* 訂單碼：秤重品項以「兩」計，1 錢 = 0.1 兩 */
   if(LIANG[c.s]) return LIANG[c.s] * c.n;
   const m = /^(\d+)\s*錢$/.exec(c.s); if(m) return Math.round(Number(m[1]) * c.n) / 10;
@@ -1171,7 +1287,7 @@ function stepper(it){
   const n = cart[it.code] ? cart[it.code].n : 0;
   const need = it.choice && !cart[it.code] ? ' disabled' : '';   /* 多規格品項：先選規格，才能用加減鈕 */
   const u = unitOf(it) ? '（' + unitOf(it) + '）' : '';
-  return '<div class="step' + (n ? ' on' : '') + '"><button type="button" data-k="dec" aria-label="減少 ' + esc(it.name) + '"' + (n ? '' : ' disabled') + '>−</button><input data-k="num" type="number" inputmode="numeric" min="0" max="' + MAX_QTY + '" value="' + n + '" aria-label="' + esc(it.name) + ' 數量' + esc(u) + '"' + need + '><button type="button" data-k="inc" aria-label="增加 ' + esc(it.name) + '"' + need + '>＋</button></div>';
+  return '<div class="step' + (n ? ' on' : '') + '"><button type="button" data-k="dec" aria-label="減少 ' + esc(it.name) + '"' + (n ? '' : ' disabled') + '>−</button><input data-k="num" type="number" inputmode="numeric" min="0" max="' + MAX_QTY + '" step="1" value="' + n + '" data-done="' + n + '" aria-label="' + esc(it.name) + ' 數量' + esc(u) + '"' + need + '><button type="button" data-k="inc" aria-label="增加 ' + esc(it.name) + '"' + need + '>＋</button></div>' + qtyHint(it.code);
 }
 function picker(it, inDetail){                               /* 多規格（非秤重）品項：規格鈕＋訂購數量。只有一種規格的品項不會出現 */
   const c = cart[it.code], sp = it.sp, u = unitOf(it) ? '（' + unitOf(it) + '）' : '';
@@ -1192,6 +1308,8 @@ function chips(it){
     if(moreOpen[it.code] || big || !one.length){
       many.forEach(function(x){ h += chip('jin', 'data-n="' + x.n + '"', !!c && c.s === JIN && c.n === x.n, x.n + '斤'); });
       if(big && !many.some(function(x){ return x.n === c.n; })) h += chip('noop', '', true, c.n + '斤');
+      h += jinInput(it, c && c.s === JIN && c.n > 3 ? c.n : 0) + qtyHint(it.code);   /* 大筆訂單：4 斤以上直接打數字（最多 ORDER_MAX_JIN 斤） */
+      if(c && c.s === JIN && c.n > BIG_JIN) h += '<div class="bignote">' + esc(BIG_TEXT) + '</div>';
     }else h += '<button type="button" class="chip more" data-k="more" aria-expanded="false">更多份量</button>';   /* 文字鈕；向下箭頭由 CSS 畫 */
   }
   return h;
@@ -1428,14 +1546,18 @@ function renderLines(){
   }else{
     $('lines').innerHTML = codes.map(function(code){
       const it = BY[code], c = cart[code];
-      const atMax = it.weight ? (c.s === JIN && it.multi ? c.n >= MAX_JIN : it.specs.indexOf(c.s) === it.specs.length - 1 && !it.multi) : c.n >= MAX_QTY;
+      const atMax = it.weight ? (c.s === JIN && it.multi ? c.n >= ORDER_MAX_JIN : it.specs.indexOf(c.s) === it.specs.length - 1 && !it.multi) : c.n >= MAX_QTY;
       const what = it.weight ? '份量' : '數量';
+      const jin = it.weight && it.multi && c.s === JIN ? jinInput(it, c.n, ' cartjin') : '';   /* 整斤品項：清單頁也可以直接改斤數 */
       return '<div class="line" data-code="' + code + '"><div class="nm2">' + esc(it.name) + (it.mto ? '<span class="pend">' + inquiryHTML(it) + '</span>' : it.pending ? '<span class="pend">' + PENDING + '</span>' : '') + '</div>' +
         '<div class="l2"><span class="sq" aria-live="polite">' + esc(lineDesc(it, c)) + (memberCatalog ? '<span class="price-list cart-price" data-quote-price="' + code + '">' + esc(unitPriceText(it, c.s)) + '</span>' : '') + '</span><div class="ops"><div class="step on' + (it.weight ? ' two' : '') + '"><button type="button" data-k="dec" aria-label="減少' + what + ' ' + esc(it.name) + '">−</button>' +
-        (it.weight ? '' : '<span class="n" aria-live="polite">' + c.n + '</span>') + '<button type="button" data-k="inc" aria-label="增加' + what + ' ' + esc(it.name) + '"' + (atMax ? ' disabled' : '') + '>＋</button></div>' +
-        '<button type="button" class="rmbtn" data-k="rm" aria-label="移除商品 ' + esc(it.name) + '" title="移除商品">' + TRASH + '</button></div></div></div>';
+        (it.weight ? jin : '<span class="n" aria-live="polite">' + c.n + '</span>') + '<button type="button" data-k="inc" aria-label="增加' + what + ' ' + esc(it.name) + '"' + (atMax ? ' disabled' : '') + '>＋</button></div>' +
+        '<button type="button" class="rmbtn" data-k="rm" aria-label="移除商品 ' + esc(it.name) + '" title="移除商品">' + TRASH + '</button></div></div>' + qtyHint(code) + '</div>';
     }).join('');
   }
+  const big = codes.filter(function(code){ return BY[code].weight && cart[code].s === JIN && cart[code].n > BIG_JIN; });
+  $('bigNote').hidden = !big.length;
+  $('bigNote').textContent = big.length ? BIG_TEXT + '（' + big.map(function(code){ return BY[code].name + ' ' + cart[code].n + '斤'; }).join('、') + '）' : '';
   syncCartQuote();
   $('submitWhy').hidden = !!codes.length;
 }
@@ -1453,7 +1575,7 @@ const RESTORING_FIELD_TEXT = '正在確認登入…確認後會帶入帳號資�
 const MEMBER_ITEMS_LOADING = '會員品項載入中…';
 const MEMBER_ITEMS_FAILED = '會員品項沒讀到，請按「重新讀取品項」再試一次；一直不行請重新整理。';
 const PROFILE_REQUIRED = {pharmacy:'藥局名稱', contact:'聯絡人', phone:'手機'};   /* 送單必填、只能由帳號資料提供的欄位（地址可自己改） */
-function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請聯絡嘉榮補上（LINE 搜尋 0973-379-225）。'; }
+function missingText(names){ return '帳號資料缺少' + names.join('、') + '，請用 LINE 聯絡嘉榮補上。'; }
 function profileMissing(){                                   /* r12b：帳號資料裡空白的必填欄位名稱（只回欄名，不碰欄位內容） */
   if(!profile) return [];
   return Object.keys(PROFILE_REQUIRED).filter(function(k){ return !String(profile[k] || '').trim(); }).map(function(k){ return PROFILE_REQUIRED[k]; });
@@ -1498,10 +1620,11 @@ function renderProfileHints(){                               /* r12b：帳號缺
   });
 }
 function renderAccount(){
-  const accountView = ['login','apply','activate'].includes(curView);
+  const accountView = ['login','apply','activate','password'].includes(curView);
   $('loginBtn').hidden = !!sessionToken || accountView || restoringSession;
   $('catalogRetryBox').hidden = !sessionToken || memberItems !== 'failed';
   $('logoutBtn').hidden = !sessionToken || accountView;
+  $('pwOpen').hidden = !sessionToken || accountView || restoringSession;   /* r14：登入後才有「改密碼」 */
   $('guestShip').hidden = !!sessionToken;
   message('accountName', profile ? '已登入：' + profile.pharmacy : '');
 }
@@ -1554,6 +1677,7 @@ function clearSession(note, keepStored){
   }
   if(curView === 'calc') renderCalc();
   if(curView === 'text') show('cart');
+  if(curView === 'password') show('list');                  /* r14：改密碼途中被登出（別頁登出、登入失效）：回選購畫面 */
   refreshCatalog();
 }
 function authFailed(data){
@@ -1567,6 +1691,7 @@ function showLogin(from){
 }
 function leaveAccount(){
   if(curView === 'apply'){ show('login'); return; }
+  if(curView === 'password'){ if(pwReturn === 'quote' && qToken) show('quote'); else show(pwReturn); return; }
   if(curView === 'activate') activationCode = '';
   if(loginReturn === 'quote' && qToken){ show('quote'); if(qLast3) openQuote(); }
   else show(loginReturn);
@@ -1610,7 +1735,7 @@ async function login(event){
   try{
     const data = await api(body);
     if(data?.paused || data?.busy){
-      fail(rejectReason(data) || '登入暫時暫停，請先聯絡嘉榮。可用電話號碼 0973-379-225 搜尋我的 LINE 加好友。');
+      fail(rejectReason(data) || '登入暫時暫停，請先用 LINE 聯絡嘉榮。');
       return;
     }
     if(!sessionReady(data)){
@@ -1666,7 +1791,8 @@ async function checkActivation(code){
   const valid = data.ok && data.state === 'valid';
   const email = data.email;
   const hint = typeof email === 'string' && email.includes('*') ? 'Email ' + email + '。' : '';
-  message('activateNote', valid ? hint + '請設定至少 8 碼的密碼。可用 Email 登入，電話登入視資料而定。' : ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
+  /* r14：「3 天」＝後端 CFG.LINK_HOURS 72 ÷ 24；改 LINK_HOURS 時這裡要一起改 */
+  message('activateNote', valid ? hint + '請自己設一組至少 8 碼的密碼，避開電話號碼和 Email。這個連結 3 天內有效，只能用一次。設好後，下次用申請時的 Email 和這組密碼登入。' :ACTIVATE_NOTE[data.state] || rejectReason(data) || ACTIVATE_NOTE.invalid);
   $('activateForm').hidden = !valid;
 }
 async function activate(event){
@@ -1674,6 +1800,7 @@ async function activate(event){
   const btn = $('activateSend'), password = $('activatePassword').value;
   if(btn.disabled || !activationCode) return;
   if(Array.from(password).length < 8){ message('activateError', '密碼至少要 8 碼。'); return; }
+  if(Array.from(password).length > 100){ message('activateError', '密碼太長了，100 個字以內就好。'); return; }   /* 長度以字（碼點）計，和後端 pwLen_ 一致；HTML maxlength 以 UTF-16 碼元計，所以放寬到 200 */
   if(password !== $('activateAgain').value){ message('activateError', '兩次輸入的密碼不一樣。'); return; }
   btn.disabled = true; message('activateError', '');
   try{
@@ -1686,8 +1813,107 @@ async function activate(event){
     activationCode = '';
     if(sessionReady(data)){ await enterAccount(data); return; }
     showLogin();
-    message('sessionNote', '密碼設好了，現在可以登入。');
+    message('sessionNote', '密碼設好了，請用申請時的 Email 和剛設的密碼登入。');
   }finally{ btn.disabled = false; }
+}
+/* ================= r14：登入後自己改密碼（後端 changePassword；嘉榮 2026-12-10 16:13「登入後可以自己改密碼」） =================
+   成功：後端撤銷這個帳號全部登入，再發一個新 token 給這台 → 這台換成新 token、保持登入（帳號資料、表單、清單都不動）；
+   其他手機、電腦、分頁的舊 token 都失效。後端沒發新 token（relogin）→ 清掉登入，請他用新密碼登入。 */
+let pwReturn = 'list';
+function resetPwForm(){ $('pwForm').reset(); message('pwError', ''); }
+function openPassword(){
+  if(!sessionToken) return;
+  pwReturn = ['cart','quote','calc'].includes(curView) ? curView : 'list';
+  resetPwForm();
+  show('password');
+  $('pwCurrent').focus();
+}
+function rotateSession(token, expires){                      /* 只換 token 與到期時間；不重新帶入帳號資料（不蓋掉表單上改過的地址） */
+  sessionToken = token;
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({token:token, expires:expires || 0})); }catch(e){}
+  clearTimeout(expiryTimer);
+  if(expires) expiryTimer = setTimeout(function(){ clearSession(SIGN_IN_TEXT); }, Math.max(0, expires - Date.now()));
+  if(memberItems === 'loading') loadMemberItems();           /* 舊 token 的會員品項請求回來會被作廢：用新 token 重讀 */
+  syncCartQuote();
+}
+async function changePassword(event){
+  event.preventDefault();
+  const btn = $('pwSend'), token = sessionToken;
+  if(btn.disabled || !token) return;
+  const current = $('pwCurrent').value, password = $('pwNew').value;
+  if(!current){ message('pwError', '請填目前的密碼。'); return; }
+  if(Array.from(password).length < 8){ message('pwError', '新密碼至少要 8 碼。'); return; }
+  if(Array.from(password).length > 100){ message('pwError', '新密碼太長了，100 個字以內就好。'); return; }   /* 和後端 PW_MAX 一樣以字（碼點）計 */
+  if(password !== $('pwAgain').value){ message('pwError', '兩次輸入的新密碼不一樣。'); return; }
+  if(password === current){ message('pwError', '新密碼跟目前的密碼一樣，請換一組。'); return; }
+  btn.disabled = true; btn.textContent = '更改中…'; message('pwError', '');
+  let rid = '', data = null;
+  try{
+    for(let n = 0; ; n++){
+      rid = pwRid();                                          /* R4：這次送出的識別碼；斷線時拿它問後端「這一次」的最終結果（R5：帶發出時間） */
+      data = await api({action:'changePassword', token:token, current:current, password:password, rid:rid}, token);
+      if(token !== sessionToken) return;                     /* 等待中被登出或換帳號（api 遇到登入失效會自己清掉登入） */
+      /* R5：後端回 clock＝這次確定沒改（發出時間和伺服器差太多）。用後端時間校正一次，換新 rid 重送；再不行就顯示後端訊息 */
+      if(n === 0 && data && data.ok === false && data.clock === true && Number.isFinite(data.now)){ pwSkew = data.now - Date.now(); continue; }
+      break;
+    }
+    if(!data.ok){
+      if(data.network || data.unsure === true){ await settlePwChange(token, rid); return; }   /* 馬面驗收 A2：結果不明時不能自己猜 */
+      message('pwError', rejectReason(data) || (data.locked ? '這個帳號暫時鎖住，請 15 分鐘後再試，或聯絡嘉榮。' : '密碼沒改成，再試一次。'));
+      if(data.error === '目前的密碼不對。'){ $('pwCurrent').value = ''; $('pwCurrent').focus(); }
+      return;
+    }
+    resetPwForm();
+    if(typeof data.token === 'string' && /^[A-Za-z0-9]{40,128}$/.test(data.token)){
+      rotateSession(data.token, data.expires);
+      leaveAccount();
+      message('sessionNote', '密碼改好了。其他手機或電腦的登入已經登出，下次登入請用新密碼。');
+    }else if(data.relogin === true){
+      clearSession(rejectReason(data) || '密碼改好了，請用新密碼重新登入。');
+      showLogin();
+    }else{                                                    /* ok 但沒有新登入、也沒說 relogin：不當成功，去問結果 */
+      await settlePwChange(token, rid);
+    }
+  }finally{ btn.disabled = false; btn.textContent = '改密碼'; }
+}
+/* R4（馬面驗收 A2 未過 1）：改密碼回應丟失或結果不明 → 問後端 pwChangeCheck。
+   後端在同一把鎖裡判斷：原請求還沒開始改 → 這次查詢把 rid 封住，遲到的原請求進來也不會改，所以「沒改」是確定的；
+   原請求已經開始改 → 比對密碼格，答案是最終結果。查不到（斷線、舊後端、無法判定）一律說「不確定」，不猜。 */
+/* R5（馬面 R4 驗收 A2）：rid＝r5＋9 位 36 進位發出時間（這台時間＋pwSkew）＋32 位亂碼。
+   後端只接受發出 2 分鐘內的原請求，封住紀錄保留到這段時間過後，所以「沒改」在原請求可能執行的整段期間都成立。 */
+let pwSkew = 0;                                               /* 伺服器時間 − 這台時間（毫秒）；後端回 clock 時校正 */
+function pwRid(){
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  const ts = Math.max(0, Math.round(Date.now() + pwSkew)).toString(36);
+  return 'r5' + ('000000000' + ts).slice(-9) + Array.from(b, function(x){ return A[x % 62]; }).join('');
+}
+const PW_UNSURE = '連線不穩，不確定密碼有沒有改成。請先用新密碼登入；登入不了，再用原本的密碼。';
+async function settlePwChange(token, rid){
+  const chk = await api({action:'pwChangeCheck', token:token, rid:rid});   /* 不帶 protectedToken：這裡自己判斷，不讓 api 自動清登入 */
+  if(token !== sessionToken) return;
+  if(chk && chk.ok === true && chk.changed === true){
+    resetPwForm();
+    const T = '密碼已經改好了。其他手機或電腦的登入都已登出，請用新密碼登入。';
+    clearSession(T); lastLoginError = T;
+    showLogin();
+    return;
+  }
+  if(chk && chk.ok === true && chk.changed === false){        /* R6（馬面 R5）：查詢只回答「這一次」，不保證別的裝置沒改過 → 不說「原本的密碼仍有效」 */
+    if(chk.session === true){ message('pwError', '這次改密碼沒有生效，請再按一次「改密碼」；若在其他裝置改過，「目前的密碼」請填那組。'); return; }
+    resetPwForm();
+    const T = '這次改密碼沒有生效，請用原本的密碼登入；若在其他裝置改過，請用那組。';
+    clearSession(T); lastLoginError = T;
+    showLogin();
+    return;
+  }
+  if(chk && chk.network){                                     /* 連查詢都送不出去：不清登入，也不說有沒有改 */
+    message('pwError', '連不上，不確定密碼有沒有改成。網路恢復後請重新整理頁面；如果被登出了，請先用新密碼登入，登入不了再用原本的密碼。');
+    return;
+  }
+  resetPwForm();
+  clearSession(PW_UNSURE); lastLoginError = PW_UNSURE;       /* 登入頁也看得到這句 */
+  showLogin();
 }
 
 /* ================= 清單金額 ================= */
@@ -1763,12 +1989,14 @@ function syncCartQuote(retry){
 
 /* ================= 切換畫面 ================= */
 function show(view){
+  flushDraw();                                               /* B2：切換畫面前，把延後的重畫做完（清單內容在 change 時就已經改好） */
   if(curView === 'list') listY = window.scrollY;             /* 離開選購畫面時記住捲到哪裡 */
   const back = view === 'list' && (curView === 'cart' || curView === 'calc');
-  ['list','cart','done','text','quote','calc','login','apply','activate'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
-  const titles = {cart:'訂購清單', quote:'訂單報價', calc:'藥膳用量試算', login:'登入', apply:'申請帳號', activate:'設定密碼'};
+  if(curView === 'password' && view !== 'password') resetPwForm();   /* r14：離開改密碼畫面就清掉輸入的密碼 */
+  ['list','cart','done','text','quote','calc','login','apply','activate','password'].forEach(function(v){ $('v-' + v).hidden = v !== view; });
+  const titles = {cart:'訂購清單', quote:'訂單報價', calc:'藥膳用量試算', login:'登入', apply:'申請帳號', activate:'設定密碼', password:'改密碼'};
   $('title').textContent = titles[view] || '藥局訂購';
-  $('backBtn').hidden = !['cart','calc','login','apply','activate'].includes(view);
+  $('backBtn').hidden = !['cart','calc','login','apply','activate','password'].includes(view);
   $('shopName').hidden = view !== 'list';
   curView = view;
   renderAccount();
@@ -2329,36 +2557,54 @@ document.addEventListener('error', function(e){             /* 照片載不到�
 }, true);
 document.addEventListener('load', function(e){ const t = e.target; if(t && t.tagName === 'IMG' && t.hasAttribute('data-ph')){ IMG[t.getAttribute('data-ph')] = 'ok'; t.classList.add('ok'); } }, true);   /* 照片載入成功才顯示 */
 $('list').addEventListener('click', function(e){
-  const o = e.target.closest('[data-open]'); if(o){ openDetail(o.dataset.open); return; }
-  const g = e.target.closest('[data-go]'); if(g){ pickCat(g.dataset.go); return; }
-  const b = e.target.closest('[data-k]'); if(!b) return;
-  const r = applyBuy(b); if(!r) return;
-  refreshItem(r.code, r.focusSel); renderBar();
+  const b0 = e.target.closest('[data-k]');
+  if(b0 && b0.tagName === 'BUTTON') commitActiveQty();       /* B2：先把還沒送出的數量欄寫進清單 */
+  const o = e.target.closest('[data-open]'); if(o){ flushDraw(); openDetail(o.dataset.open); return; }
+  const g = e.target.closest('[data-go]'); if(g){ flushDraw(); pickCat(g.dataset.go); return; }
+  const b = b0; if(!b || b.tagName !== 'BUTTON'){ return; }
+  const r = applyBuy(b); if(!r){ flushDraw(); return; }
+  if(qtyMsg.code === r.code) qtyMsg = {code:'', text:''};
+  delete pendingDraw['list:' + r.code];
+  flushDraw(); refreshItem(r.code, r.focusSel); renderBar();
 });
 $('list').addEventListener('change', function(e){
-  if(redrawing || e.target.dataset.k !== 'num' || !e.target.isConnected) return;
-  const code = e.target.closest('[data-code]').dataset.code;
-  setCount(BY[code], e.target.value); touchCart(); refreshItem(code); renderBar();
+  if(redrawing || !e.target.isConnected || (e.target.dataset.k !== 'jinnum' && e.target.dataset.k !== 'num')) return;
+  const q = commitQty(e.target); if(!q) return;
+  deferDraw('list:' + q.code, function(){ refreshItem(q.code); renderBar(); });   /* B2：重畫延後 */
 });
 $('detailBody').addEventListener('click', function(e){
   const z = e.target.closest('[data-zoom]');
   if(z){ const it = BY[z.dataset.zoom]; if(it && IMG[it.code] === 'ok'){ $('zoomImg').src = IMG_DIR + it.code + '.jpg'; $('zoomCap').textContent = it.name; ovOpen('zoom'); } return; }
-  const b = e.target.closest('[data-k]'); if(!b) return;
-  const r = applyBuy(b); if(!r) return;
-  refreshItem(r.code); renderDetailBuy(r.focusSel); renderBar();   /* 彈窗、列表、清單用的是同一份狀態 */
+  const b = e.target.closest('[data-k]'); if(!b || b.tagName !== 'BUTTON') return;
+  commitActiveQty();                                         /* B2：先把還沒送出的數量欄寫進清單 */
+  const r = applyBuy(b); if(!r){ flushDraw(); return; }
+  if(qtyMsg.code === r.code) qtyMsg = {code:'', text:''};
+  delete pendingDraw['detail:' + r.code];
+  flushDraw(); refreshItem(r.code); renderDetailBuy(r.focusSel); renderBar();   /* 彈窗、列表、清單用的是同一份狀態 */
 });
 $('detailBody').addEventListener('change', function(e){
-  if(redrawing || e.target.dataset.k !== 'num' || !e.target.isConnected || !BY[detailCode]) return;
-  setCount(BY[detailCode], e.target.value); touchCart(); refreshItem(detailCode); renderDetailBuy(); renderBar();
+  if(redrawing || !e.target.isConnected || !BY[detailCode] || (e.target.dataset.k !== 'jinnum' && e.target.dataset.k !== 'num')) return;
+  const q = commitQty(e.target); if(!q) return;
+  deferDraw('detail:' + q.code, function(){ refreshItem(q.code); if(detailCode === q.code) renderDetailBuy(); renderBar(); });   /* B2：重畫延後 */
+});
+function drawLines(){ redrawing = true; renderLines(); redrawing = false; renderBar(); }
+$('lines').addEventListener('change', function(e){
+  if(redrawing || e.target.dataset.k !== 'jinnum' || !e.target.isConnected) return;
+  const q = commitQty(e.target); if(!q) return;
+  deferDraw('lines', drawLines);                             /* B2：不在 change 裡同步重畫整列，免得同一次點擊的「＋／−」被吃掉 */
 });
 $('lines').addEventListener('click', function(e){
-  const b = e.target.closest('[data-k]'); if(!b) return;
-  if(b.dataset.k === 'goList'){ show('list'); return; }
+  const b = e.target.closest('[data-k]'); if(!b || b.tagName !== 'BUTTON'){ return; }
+  commitActiveQty();                                         /* B2：iOS 點按鈕不一定會讓欄位失焦，先把欄位的值寫進清單 */
+  if(b.dataset.k === 'goList'){ flushDraw(); show('list'); return; }
   const code = b.closest('[data-code]').dataset.code, it = BY[code], c = cart[code], k = b.dataset.k;
+  if(!c){ delete pendingDraw.lines; flushDraw(); drawLines(); return; }   /* 這一列剛被數量欄清空移出：按鈕不再作用 */
   if(k === 'rm') delete cart[code];
   else if(it.weight) stepWeight(it, k === 'inc' ? 1 : -1);
-  else setCount(it, c.n + (k === 'inc' ? 1 : -1));
-  touchCart(); renderLines();
+  else setCount(it, (c ? c.n : 0) + (k === 'inc' ? 1 : -1));
+  if(qtyMsg.code === code) qtyMsg = {code:'', text:''};
+  delete pendingDraw.lines; flushDraw();
+  touchCart(); drawLines();
   const again = document.querySelector('#lines [data-code="' + code + '"] [data-k="' + k + '"]'); if(again && !again.disabled) again.focus({preventScroll:true});
 });
 function pickCat(c){
@@ -2374,7 +2620,7 @@ $('q').addEventListener('input', function(e){ kw = e.target.value; $('qClear').h
 $('qClear').addEventListener('click', function(){ kw = ''; $('q').value = ''; $('qClear').hidden = true; renderCats(); renderList(); $('q').focus(); });
 $('openCart').addEventListener('click', function(){ show('cart'); });
 $('backBtn').addEventListener('click', function(){
-  if(['login','apply','activate'].includes(curView)) leaveAccount();
+  if(['login','apply','activate','password'].includes(curView)) leaveAccount();
   else show('list');
 });
 $('loginBtn').addEventListener('click', function(){ showLogin(curView); });
@@ -2388,6 +2634,8 @@ $('applyLogin').addEventListener('click', function(){ show('login'); });
 $('applyForm').addEventListener('submit', applyAccount);
 $('activateLogin').addEventListener('click', function(){ activationCode = ''; showLogin(); });
 $('activateForm').addEventListener('submit', activate);
+$('pwOpen').addEventListener('click', openPassword);
+$('pwForm').addEventListener('submit', changePassword);
 $('cartQuoteRetry').addEventListener('click', function(){ syncCartQuote(true); });
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible' && sessionToken && !restoringSession){
